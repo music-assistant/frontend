@@ -125,6 +125,14 @@ describe("wordReveals", () => {
     const reveals = wordReveals(words, keys, 0.2);
     expect(reveals[1]).toBeNull();
   });
+
+  it("keeps the soft edge from lighting the next word during a rest", () => {
+    const timings = [word("Hello ", 1, 2), word("world", 3, 4)];
+    const lineKeys = revealKeys(karaokeSpans(1, timings), timings);
+    const spans = karaokeSpans(1, timings);
+    expect(wordReveals(timings, lineKeys, 2, spans)).toEqual(["solid", null]);
+    expect(wordReveals(timings, lineKeys, 2.9, spans)[1]).toBeNull();
+  });
 });
 
 describe("word motion", () => {
@@ -206,6 +214,21 @@ describe("buildKaraokeLines", () => {
       { text: "one ", start: 1, end: 2 },
       { text: "two", start: 3, end: 4 },
     ]);
+  });
+
+  it("caps an estimated word end before a long break", () => {
+    const lines = buildKaraokeLines([
+      {
+        time: 1,
+        text: "hello",
+        isBreak: false,
+        end: null,
+        words: [{ text: "hello", start: 1 }],
+      },
+      { time: 10, text: "next", isBreak: false },
+    ]);
+    expect(lines.get(0)?.spans[0].end).toBeCloseTo(1.5);
+    expect(lines.get(0)?.spans[0].end).toBeLessThan(10);
   });
 
   it("skips breaks and lines without word timings", () => {

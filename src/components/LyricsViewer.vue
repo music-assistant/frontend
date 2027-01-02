@@ -12,7 +12,7 @@
       v-else-if="hasTimestamps"
       ref="syncedContainerRef"
       class="synced-container"
-      :class="{ 'synced-container--blur': blurEnabled }"
+      :class="{ 'synced-container--blur': blurEnabled && !isTranscript }"
     >
       <Transition name="intro-fade">
         <div v-if="beforeFirstLyric" class="lyrics-intro">
@@ -32,113 +32,20 @@
           transition: contentTransitionEnabled ? undefined : 'none',
         }"
       >
-        <div
+        <LyricsLine
           v-for="(line, index) in displayLines"
           :key="index"
-          :ref="(el) => setLineRef(el as HTMLElement | null, index)"
-          :class="[
-            'lyrics-line',
-            {
-              active: activeLyricIndex === index,
-              'lyrics-line--far':
-                activeLyricIndex >= 0 &&
-                (index === activeLyricIndex + 2 ||
-                  index === activeLyricIndex - 1),
-              'lyrics-line--hidden':
-                activeLyricIndex >= 0
-                  ? index < activeLyricIndex - 1 || index > activeLyricIndex + 2
-                  : index > 2,
-            },
-          ]"
-        >
-          <!-- Lyric text -->
-          <template v-if="!line.isBreak">
-            <template v-if="line.words?.length && karaokeEnabled">
-              <template
-                v-for="(word, wordIndex) in line.words"
-                :key="wordIndex"
-              >
-                <span
-                  class="lyric-word"
-                  :style="wordMotionStyle(index, wordIndex)"
-                >
-                  <span class="lyric-word-base" :style="wordBaseStyle(index)">
-                    <template v-if="wordLetters(index, wordIndex).length">
-                      <span
-                        v-for="(letter, letterIndex) in wordLetters(
-                          index,
-                          wordIndex,
-                        )"
-                        :key="letterIndex"
-                        class="lyric-letter"
-                        :style="
-                          letterMotionStyle(index, wordIndex, letterIndex)
-                        "
-                        >{{ letter }}</span
-                      >
-                    </template>
-                    <template v-else>{{ word.text }}</template>
-                  </span>
-                  <span
-                    v-if="activeLyricIndex === index"
-                    class="lyric-word-highlight"
-                    aria-hidden="true"
-                    :style="[
-                      wordGlowStyle(index, wordIndex),
-                      wordLetters(index, wordIndex).length
-                        ? null
-                        : wordHighlightStyle(index, wordIndex),
-                    ]"
-                  >
-                    <template v-if="wordLetters(index, wordIndex).length">
-                      <span
-                        v-for="(letter, letterIndex) in wordLetters(
-                          index,
-                          wordIndex,
-                        )"
-                        :key="letterIndex"
-                        class="lyric-letter"
-                        :style="[
-                          letterMotionStyle(index, wordIndex, letterIndex),
-                          letterHighlightStyle(index, wordIndex, letterIndex),
-                        ]"
-                        >{{ letter }}</span
-                      >
-                    </template>
-                    <template v-else>{{ word.text }}</template>
-                  </span>
-                </span>
-                <wbr v-if="wordIndex < line.words.length - 1" />
-              </template>
-            </template>
-            <template v-else>{{ line.text }}</template>
-          </template>
-          <!-- Musical break notes -->
-          <template v-else>
-            <span
-              v-for="n in NOTE_COUNT"
-              :key="n"
-              class="break-note"
-              :class="{
-                'break-note--filled':
-                  activeLyricIndex === index && n <= filledNoteCount,
-                'break-note--filling':
-                  activeLyricIndex === index && n === filledNoteCount + 1,
-              }"
-              :style="
-                activeLyricIndex === index && n === filledNoteCount + 1
-                  ? {
-                      backgroundImage: `linear-gradient(to right, ${textColor} ${currentNoteFillPercent}%, ${unsungNoteColor} ${currentNoteFillPercent}%)`,
-                      backgroundClip: 'text',
-                      '-webkit-background-clip': 'text',
-                      '-webkit-text-fill-color': 'transparent',
-                    }
-                  : undefined
-              "
-              >&#9835;</span
-            >
-          </template>
-        </div>
+          :ref="(el) => setLineRef(el, index)"
+          :line="line"
+          :index="index"
+          :active-index="activeLyricIndex"
+          :karaoke-line="karaokeLines.get(index)"
+          :text-color="textColor"
+          :karaoke-enabled="karaokeEnabled"
+          :reduced-motion="reducedMotion"
+          :prose="isTranscript"
+          :highlight-lead="highlightLead"
+        />
       </div>
     </div>
     <!-- Non-synced lyrics: simple scrollable list (hidden in karaoke mode) -->
@@ -161,19 +68,11 @@
 
 <script setup lang="ts">
 import { ScrollArea } from "@/components/ui/scroll-area";
+import LyricsLine from "@/components/lyrics/LyricsLine.vue";
+import { lyricsPositionKey } from "@/components/lyrics/lyricsPosition";
 import { Spinner } from "@/components/ui/spinner";
 import { parseLrcLine } from "@/helpers/lrcParser";
-import {
-  buildKaraokeLines,
-  wordMotions,
-  wordRevealStyle,
-  wordReveals,
-  WORD_GLOW_BLUR,
-  WORD_RISE,
-  type KaraokeLine,
-  type WordMotion,
-  type WordReveal,
-} from "@/helpers/lyricsKaraoke";
+import { buildKaraokeLines, type KaraokeLine } from "@/helpers/lyricsKaraoke";
 import {
   buildWordLyricsLines,
   findActiveLineIndex,
@@ -195,8 +94,7 @@ import { useLyricsElapsedTime } from "@/composables/lyrics/useLyricsElapsedTime"
 import { useUserPreferences } from "@/composables/userPreferences";
 import { $t } from "@/plugins/i18n";
 import { useMediaQuery } from "@vueuse/core";
-import Color from "color";
-import { computed, nextTick, onBeforeUnmount, ref, watch } from "vue";
+import { computed, nextTick, onBeforeUnmount, provide, ref, watch } from "vue";
 
 interface Props {
   mediaItem?: PlayableMediaItemType | null;
@@ -241,20 +139,6 @@ const isTranscript = computed(
     props.mediaItem.media_type === MediaType.PODCAST_EPISODE,
 );
 
-// Older Cast and Android TV runtimes have no color-mix(), and an unsupported
-// stop invalidates the whole gradient, which would blank the note entirely.
-// Keywords and var() references can only be resolved by the browser, so those
-// keep the color-mix() form.
-const withAlpha = (alpha: number) => {
-  try {
-    return Color(props.textColor).alpha(alpha).string();
-  } catch {
-    return `color-mix(in srgb, ${props.textColor} ${Math.round(alpha * 100)}%, transparent)`;
-  }
-};
-
-const unsungNoteColor = computed(() => withAlpha(0.35));
-
 // Core state
 const displayLines = ref<DisplayLine[]>([]);
 const loading = ref(false);
@@ -278,7 +162,6 @@ const { getPreference } = useUserPreferences();
 const karaokeEnabled = getPreference<boolean>("lyrics_karaoke", true);
 const blurEnabled = getPreference<boolean>("lyrics_blur", true);
 
-const unsungWordColor = computed(() => withAlpha(0.45));
 const reducedMotion = useMediaQuery("(prefers-reduced-motion: reduce)");
 
 // Keep the clock inside the viewer so its 60 fps updates do not re-render a
@@ -290,8 +173,15 @@ const effectivePosition = computed(() => {
   const base = sourcePosition.value;
   return base === undefined ? undefined : base + props.offset;
 });
+provide(lyricsPositionKey, effectivePosition);
 
-const setLineRef = (el: HTMLElement | null, index: number) => {
+const setLineRef = (target: unknown, index: number) => {
+  const el =
+    target instanceof HTMLElement
+      ? target
+      : (target as { $el?: unknown } | null)?.$el instanceof HTMLElement
+        ? (target as { $el: HTMLElement }).$el
+        : null;
   if (el) {
     lineRefs.set(index, el);
   } else {
@@ -356,8 +246,6 @@ const hasTimestamps = computed(() => {
   }
   return false;
 });
-
-const NOTE_COUNT = 7;
 
 const fetchLyrics = () => {
   loading.value = true;
@@ -498,29 +386,6 @@ const fetchLyrics = () => {
   }
 };
 
-// Note fill progress: derived from the active line's break timing.
-// When the active line is a break, fill notes proportionally across the
-// break duration. Otherwise return fully filled (irrelevant — not rendered).
-const noteProgressState = computed(() => {
-  const idx = activeLyricIndex.value;
-  if (idx < 0) return { filled: NOTE_COUNT, percent: 100 };
-  const line = displayLines.value[idx];
-  if (!line?.isBreak || !line.breakEnd) {
-    return { filled: NOTE_COUNT, percent: 100 };
-  }
-  const pos = effectivePosition.value || 0;
-  const duration = line.breakEnd - highlightLead.value - line.time;
-  if (duration <= 0) return { filled: NOTE_COUNT, percent: 100 };
-  const elapsed = Math.max(0, pos - line.time);
-  const noteProgress = (elapsed / duration) * NOTE_COUNT;
-  return {
-    filled: Math.min(NOTE_COUNT, Math.floor(noteProgress)),
-    percent: Math.round((noteProgress - Math.floor(noteProgress)) * 100),
-  };
-});
-const filledNoteCount = computed(() => noteProgressState.value.filled);
-const currentNoteFillPercent = computed(() => noteProgressState.value.percent);
-
 const LINE_TRANSITION_DURATION = 0.5;
 const transitionDuration = computed(() => `${LINE_TRANSITION_DURATION}s`);
 
@@ -541,96 +406,6 @@ const karaokeLines = computed(() =>
     ? buildKaraokeLines(displayLines.value)
     : new Map<number, KaraokeLine>(),
 );
-
-const activeKaraokeReveals = computed<WordReveal[] | null>(() => {
-  if (!karaokeEnabled.value) return null;
-  const position = effectivePosition.value;
-  const line = karaokeLines.value.get(activeLyricIndex.value);
-  if (position === undefined || !line) return null;
-  return wordReveals(line.words, line.keys, position);
-});
-
-const activeWordMotions = computed<WordMotion[] | null>(() => {
-  if (!karaokeEnabled.value) return null;
-  const position = effectivePosition.value;
-  const line = karaokeLines.value.get(activeLyricIndex.value);
-  if (position === undefined || !line) return null;
-  return wordMotions(line.words, line.spans, position, !reducedMotion.value);
-});
-
-const wordBaseStyle = (lineIndex: number) =>
-  activeLyricIndex.value === lineIndex
-    ? { color: unsungWordColor.value }
-    : undefined;
-
-const activeWordMotion = (lineIndex: number, wordIndex: number) =>
-  activeLyricIndex.value === lineIndex
-    ? activeWordMotions.value?.[wordIndex]
-    : undefined;
-
-const wordLetters = (lineIndex: number, wordIndex: number) =>
-  activeWordMotion(lineIndex, wordIndex)?.letters ?? [];
-
-const wordMotionStyle = (lineIndex: number, wordIndex: number) => {
-  const motion = activeWordMotion(lineIndex, wordIndex);
-  if (!motion) return undefined;
-  const transforms: string[] = [];
-  if (motion.rise > 0.001) {
-    transforms.push(`translateY(${(-WORD_RISE * motion.rise).toFixed(4)}em)`);
-  }
-  if (motion.swell > 0.0005) {
-    transforms.push(`scale(${(1 + motion.swell).toFixed(4)})`);
-  }
-  if (!transforms.length) return undefined;
-  return { transform: transforms.join(" "), transformOrigin: "50% 100%" };
-};
-
-const letterMotionStyle = (
-  lineIndex: number,
-  wordIndex: number,
-  letterIndex: number,
-) => {
-  const swell =
-    activeWordMotion(lineIndex, wordIndex)?.swells?.[letterIndex] ?? 0;
-  if (swell <= 0.0005) return undefined;
-  return {
-    transform: `scale(${(1 + swell).toFixed(4)})`,
-    transformOrigin: "50% 100%",
-  };
-};
-
-const wordGlowStyle = (lineIndex: number, wordIndex: number) => {
-  const glow = activeWordMotion(lineIndex, wordIndex)?.glow ?? 0;
-  if (glow <= 0.002) return undefined;
-  return { textShadow: `0 0 ${WORD_GLOW_BLUR}em ${withAlpha(glow)}` };
-};
-
-const wordHighlightStyle = (lineIndex: number, wordIndex: number) => {
-  if (activeLyricIndex.value !== lineIndex) return undefined;
-  const reveal = activeKaraokeReveals.value?.[wordIndex] ?? null;
-  return wordRevealStyle(reveal, props.textColor);
-};
-
-const letterHighlightStyle = (
-  lineIndex: number,
-  wordIndex: number,
-  letterIndex: number,
-) => {
-  if (activeLyricIndex.value !== lineIndex) return undefined;
-  const reveal = activeKaraokeReveals.value?.[wordIndex] ?? null;
-  const count = wordLetters(lineIndex, wordIndex).length;
-  if (!reveal || !count) return undefined;
-  if (reveal === "solid") {
-    return { color: props.textColor, WebkitTextFillColor: props.textColor };
-  }
-  const from = ((reveal.from / 100) * count - letterIndex) * 100;
-  const to = ((reveal.to / 100) * count - letterIndex) * 100;
-  if (to <= 0) return undefined;
-  if (from >= 100) {
-    return { color: props.textColor, WebkitTextFillColor: props.textColor };
-  }
-  return wordRevealStyle({ from, to }, props.textColor);
-};
 
 const computeTranslateY = (index: number) => {
   const el = lineRefs.get(index);
@@ -906,37 +681,6 @@ onBeforeUnmount(() => {
   filter: none;
 }
 
-.lyric-word {
-  display: inline-grid;
-  vertical-align: baseline;
-  white-space: pre-wrap;
-  max-width: 100%;
-  overflow-wrap: break-word;
-}
-
-.lyric-word-base,
-.lyric-word-highlight {
-  grid-area: 1 / 1;
-  white-space: pre-wrap;
-}
-
-.lyric-word-base {
-  color: inherit;
-}
-
-.lyric-letter {
-  display: inline-block;
-  white-space: pre;
-  transform-origin: 50% 100%;
-}
-
-.lyric-word-highlight {
-  color: transparent;
-  -webkit-text-fill-color: transparent;
-  pointer-events: none;
-  user-select: none;
-}
-
 /* Transcript text: prose alignment and spacing instead of sing-along styling */
 .read-as-prose {
   text-align: left;
@@ -949,21 +693,6 @@ onBeforeUnmount(() => {
   line-height: 1.5;
   padding: 4px;
   margin: 2px 0;
-}
-
-.break-note {
-  display: inline-block;
-  font-size: clamp(2rem, 4vw, 4rem);
-  margin: 0 0.15em;
-  color: v-bind(textColor);
-  opacity: 0.35;
-  background-image: none;
-  -webkit-text-fill-color: initial;
-}
-
-.break-note--filled,
-.break-note--filling {
-  opacity: 1;
 }
 
 .intro-fade-leave-active {

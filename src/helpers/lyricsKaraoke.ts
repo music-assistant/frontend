@@ -94,6 +94,20 @@ const characters = (text: string) => [...text].length;
 const lettersIn = (word: KaraokeWord) =>
   Math.max(1, characters(word.text.trim()));
 
+// The scripts read from the right: Hebrew, Arabic, Syriac, Thaana and their
+// presentation forms. The first strong character of a line decides.
+const RIGHT_TO_LEFT = /[\u0590-\u08FF\uFB1D-\uFDFD\uFE70-\uFEFF]/;
+const NEUTRAL = /[\s\d.,!?;:'"()[\]{}\-–—]/;
+
+/** Whether a line is read from the right, which mirrors its fill and alignment. */
+export function isRightToLeft(text: string): boolean {
+  for (const letter of text) {
+    if (NEUTRAL.test(letter)) continue;
+    return RIGHT_TO_LEFT.test(letter);
+  }
+  return false;
+}
+
 /** Smoothstep, matching the ease in and out the motion uses. */
 const smooth = (value: number) => {
   const t = clamp01(value);
@@ -270,6 +284,7 @@ export function wordReveals(
   words: readonly KaraokeWord[],
   keys: readonly RevealKey[],
   position: number,
+  spans?: readonly KaraokeSpan[],
 ): WordReveal[] {
   const reach = revealFront(keys, position);
   if (reach <= 0) return words.map(() => null);
@@ -281,6 +296,11 @@ export function wordReveals(
     const width = widths[index];
     const from = offset;
     offset += width;
+    const span = spans?.[index];
+    // Do not spill the soft edge into a word before the singer reaches it,
+    // and keep a finished word lit through a rest before the next line.
+    if (span && position < span.start) return null;
+    if (span && position >= span.end) return "solid";
     const start = ((front - EDGE_CHARS / 2 - from) / width) * 100;
     const end = ((front + EDGE_CHARS / 2 - from) / width) * 100;
     if (end <= 0) return null;
@@ -453,19 +473,22 @@ export function wordMotions(
 export function wordRevealStyle(
   reveal: WordReveal,
   tint: string,
+  rtl = false,
 ): Record<string, string> | undefined {
   if (!reveal) return undefined;
   if (reveal === "solid") {
     return { color: tint, WebkitTextFillColor: tint };
   }
   return {
-    backgroundImage: `linear-gradient(90deg, ${tint} ${reveal.from.toFixed(2)}%, transparent ${reveal.to.toFixed(2)}%)`,
+    backgroundImage: `linear-gradient(${rtl ? 270 : 90}deg, ${tint} ${reveal.from.toFixed(2)}%, transparent ${reveal.to.toFixed(2)}%)`,
     backgroundClip: "text",
     WebkitBackgroundClip: "text",
     color: "transparent",
     WebkitTextFillColor: "transparent",
   };
 }
+
+const ESTIMATED_WORD_END = 0.5;
 
 function normalizeWords(
   line: LyricsDisplayLine,
@@ -476,12 +499,18 @@ function normalizeWords(
     const previous = source[index - 1];
     const start =
       word.start ?? previous?.end ?? line.time ?? nextLineStart ?? 0;
+    const fallbackEnd = start + ESTIMATED_WORD_END;
+    // Do not stretch a word through a long instrumental break when the source
+    // has no end for it.
+    const estimatedEnd =
+      nextLineStart == null
+        ? fallbackEnd
+        : Math.min(nextLineStart, fallbackEnd);
     const end =
       word.end ??
       source[index + 1]?.start ??
       line.end ??
-      nextLineStart ??
-      start + 0.5;
+      Math.max(start, estimatedEnd);
     return { text: word.text, start, end: Math.max(start, end) };
   });
 }

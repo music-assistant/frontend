@@ -251,9 +251,9 @@ describe("LyricsViewer word lyrics", () => {
     expect(wrapper.findAll(".break-note")).toHaveLength(0);
 
     await wrapper.setProps({ position: 3 });
-    expect(
-      wrapper.find(".lyric-word-highlight .lyric-letter").attributes("style"),
-    ).toContain("linear-gradient");
+    expect(wrapper.find(".lyric-word-highlight").attributes("style")).toContain(
+      "color:",
+    );
   });
 
   it("prefers timed word line rows over untimed plain text", async () => {
@@ -303,7 +303,12 @@ describe("LyricsViewer word lyrics", () => {
     const secondWord = wrapper.findAll(".lyric-word-highlight")[1];
     expect(firstWord.attributes("style")).toContain("color:");
     expect(firstWord.attributes("style")).not.toContain("linear-gradient");
-    expect(secondWord.attributes("style")).toContain("linear-gradient");
+    expect(secondWord.attributes("style")).toBeUndefined();
+
+    await wrapper.setProps({ position: 2.9 });
+    expect(
+      wrapper.findAll(".lyric-word-highlight")[1].attributes("style"),
+    ).toBeUndefined();
 
     await wrapper.setProps({ position: 3.5 });
     expect(
@@ -313,6 +318,28 @@ describe("LyricsViewer word lyrics", () => {
     await wrapper.setProps({ position: 5 });
     expect(activeLineText(wrapper)).toBe("next");
     expect(wrapper.findAll(".lyric-word-highlight")).toHaveLength(0);
+  });
+
+  it("reads right-to-left lines from the right and sweeps them that way", async () => {
+    const wrapper = mountViewer({
+      accurateTime: true,
+      position: 1.5,
+      wordLyrics: document([
+        {
+          text: "שלום עולם",
+          start: 1,
+          words: [word("שלום ", 1, 2), word("עולם", 2, 3)],
+        },
+      ]),
+    });
+    await wrapper.vm.$nextTick();
+
+    const line = wrapper.find(".lyrics-line");
+    expect(line.attributes("dir")).toBe("rtl");
+    expect(line.classes()).toContain("lyrics-line--rtl");
+    expect(wrapper.find(".lyric-word-highlight").attributes("style")).toContain(
+      "270deg",
+    );
   });
 
   it("grows and glows a word held by the singer", async () => {
