@@ -1,5 +1,5 @@
 <template>
-  <div class="lyrics-container">
+  <div class="lyrics-container" :style="{ '--lyrics-scale': lyricsScale }">
     <div v-if="loading || externalLoading" class="lyrics-loading">
       <Spinner class="size-6" />
       <div>{{ $t("lyrics_loading") }}</div>
@@ -12,6 +12,14 @@
       v-else-if="hasTimestamps"
       ref="syncedContainerRef"
       class="synced-container"
+      :class="{
+        'synced-container--blur': blurEnabled && !isTranscript,
+        'synced-container--locked': !scrollAllowed,
+      }"
+      @wheel.passive="pauseScrollFollow"
+      @touchstart.passive="pauseScrollFollow"
+      @pointerdown="pauseScrollFollow"
+      @scroll.passive="updateHaze"
     >
       <Transition name="intro-fade">
         <div v-if="beforeFirstLyric" class="lyrics-intro">
@@ -31,75 +39,23 @@
           transition: contentTransitionEnabled ? undefined : 'none',
         }"
       >
-        <div
+        <LyricsLine
           v-for="(line, index) in displayLines"
           :key="index"
-          :ref="(el) => setLineRef(el as HTMLElement | null, index)"
-          :class="[
-            'lyrics-line',
-            {
-              active: activeLyricIndex === index,
-              'lyrics-line--far':
-                activeLyricIndex >= 0 &&
-                (index === activeLyricIndex + 2 ||
-                  index === activeLyricIndex - 1),
-              'lyrics-line--hidden':
-                activeLyricIndex >= 0
-                  ? index < activeLyricIndex - 1 || index > activeLyricIndex + 2
-                  : index > 2,
-            },
-          ]"
-        >
-          <!-- Lyric text -->
-          <template v-if="!line.isBreak">
-            <template v-if="line.words?.length">
-              <template
-                v-for="(word, wordIndex) in line.words"
-                :key="wordIndex"
-              >
-                <span
-                  class="lyric-word transition-opacity duration-150"
-                  :class="
-                    activeWordLineIndex === index &&
-                    activeWordIndex === wordIndex
-                      ? 'opacity-100'
-                      : activeLyricIndex === index
-                        ? 'opacity-45'
-                        : ''
-                  "
-                  >{{ word.text }}</span
-                >
-                <wbr v-if="wordIndex < line.words.length - 1" />
-              </template>
-            </template>
-            <template v-else>{{ line.text }}</template>
-          </template>
-          <!-- Musical break notes -->
-          <template v-else>
-            <span
-              v-for="n in NOTE_COUNT"
-              :key="n"
-              class="break-note"
-              :class="{
-                'break-note--filled':
-                  activeLyricIndex === index && n <= filledNoteCount,
-                'break-note--filling':
-                  activeLyricIndex === index && n === filledNoteCount + 1,
-              }"
-              :style="
-                activeLyricIndex === index && n === filledNoteCount + 1
-                  ? {
-                      backgroundImage: `linear-gradient(to right, ${textColor} ${currentNoteFillPercent}%, ${unsungNoteColor} ${currentNoteFillPercent}%)`,
-                      backgroundClip: 'text',
-                      '-webkit-background-clip': 'text',
-                      '-webkit-text-fill-color': 'transparent',
-                    }
-                  : undefined
-              "
-              >&#9835;</span
-            >
-          </template>
-        </div>
+          :ref="(el) => setLineRef(el, index)"
+          :line="line"
+          :index="index"
+          :active-index="activeLyricIndex"
+          :karaoke-line="karaokeLines.get(index)"
+          :text-color="textColor"
+          :karaoke-enabled="karaokeEnabled"
+          :reduced-motion="reducedMotion"
+          :prose="isTranscript"
+          :highlight-lead="highlightLead"
+          :context-lines="contextLines"
+          :accent-color="accentColor"
+          :haze="hazeStyles[index]"
+        />
       </div>
     </div>
     <!-- Non-synced lyrics: simple scrollable list (hidden in karaoke mode) -->
@@ -107,10 +63,16 @@
       v-else-if="!props.anticipation"
       class="h-full w-full static-lyrics"
     >
-      <div :class="['lyrics-content', { 'read-as-prose': isTranscript }]">
+      <div
+        ref="plainContentRef"
+        :class="['lyrics-content', { 'read-as-prose': isTranscript }]"
+        @wheel.passive="pausePlainScroll"
+        @touchstart.passive="pausePlainScroll"
+      >
         <div
           v-for="(line, index) in displayLines"
           :key="index"
+          :ref="(el) => setPlainLineRef(el, index)"
           class="lyrics-line active"
         >
           {{ line.text }}
@@ -122,12 +84,14 @@
 
 <script setup lang="ts">
 import { ScrollArea } from "@/components/ui/scroll-area";
+import LyricsLine from "@/components/lyrics/LyricsLine.vue";
+import { lyricsPositionKey } from "@/components/lyrics/lyricsPosition";
 import { Spinner } from "@/components/ui/spinner";
 import { parseLrcLine } from "@/helpers/lrcParser";
+import { buildKaraokeLines, type KaraokeLine } from "@/helpers/lyricsKaraoke";
 import {
   buildWordLyricsLines,
   findActiveLineIndex,
-  findActiveWord,
   findWordDocument,
   hasWordLineTimings,
   hasWordTimings,
@@ -137,15 +101,22 @@ import {
 } from "@/helpers/wordLyrics";
 import {
   MediaItemLyrics,
+  MediaItemPalette,
   MediaType,
   PlayableMediaItemType,
   StreamDetails,
   Track,
 } from "@/plugins/api/interfaces";
+import {
+  extractParentheticalLanes,
+  isRightToLeft,
+} from "@/helpers/lyricsLanes";
 import { useLyricsElapsedTime } from "@/composables/lyrics/useLyricsElapsedTime";
+import { useUserPreferences } from "@/composables/userPreferences";
 import { $t } from "@/plugins/i18n";
+import { useMediaQuery } from "@vueuse/core";
 import Color from "color";
-import { computed, nextTick, onBeforeUnmount, ref, watch } from "vue";
+import { computed, nextTick, onBeforeUnmount, provide, ref, watch } from "vue";
 
 interface Props {
   mediaItem?: PlayableMediaItemType | null;
@@ -157,6 +128,8 @@ interface Props {
   wordLyrics?: MediaItemLyrics[] | null;
   accurateTime?: boolean;
   active?: boolean;
+  mode?: "fullscreen" | "panel";
+  palette?: MediaItemPalette | null;
   anticipation?: number;
   externalLoading?: boolean;
   highlightAhead?: boolean;
@@ -174,6 +147,8 @@ const props = withDefaults(defineProps<Props>(), {
   wordLyrics: undefined,
   accurateTime: false,
   active: true,
+  mode: "fullscreen",
+  palette: null,
   anticipation: 0,
   externalLoading: false,
   highlightAhead: true,
@@ -190,24 +165,17 @@ const isTranscript = computed(
     props.mediaItem.media_type === MediaType.PODCAST_EPISODE,
 );
 
-// Older Cast and Android TV runtimes have no color-mix(), and an unsupported
-// stop invalidates the whole gradient, which would blank the note entirely.
-// Keywords and var() references can only be resolved by the browser, so those
-// keep the color-mix() form.
-const unsungNoteColor = computed(() => {
-  try {
-    return Color(props.textColor).alpha(0.35).string();
-  } catch {
-    return `color-mix(in srgb, ${props.textColor} 35%, transparent)`;
-  }
-});
-
 // Core state
 const displayLines = ref<DisplayLine[]>([]);
 const loading = ref(false);
 const activeLyricIndex = ref(-1);
 const syncedContainerRef = ref<HTMLElement | null>(null);
 const lineRefs = new Map<number, HTMLElement>();
+const plainContentRef = ref<HTMLElement | null>(null);
+const plainLineRefs = new Map<number, HTMLElement>();
+const plainFollow = ref(true);
+let plainResume: ReturnType<typeof setTimeout> | null = null;
+const PLAIN_FOLLOW_RESUME_MS = 8000;
 
 // Transform-based positioning
 const contentTranslateY = ref(0);
@@ -221,6 +189,43 @@ const wordMode = computed(
   () => props.accurateTime && hasWordTimings(props.wordLyrics),
 );
 
+const { getPreference } = useUserPreferences();
+const karaokeEnabled = getPreference<boolean>("lyrics_karaoke", true);
+const blurEnabled = getPreference<boolean>("lyrics_blur", true);
+const scrollAllowed = getPreference<boolean>("lyrics_scroll", true);
+const scrollPlain = getPreference<boolean>("lyrics_scroll_plain", true);
+const scrollFollow = ref(true);
+let scrollResume: ReturnType<typeof setTimeout> | null = null;
+const hazeStyles = ref<(HazeStyle | undefined)[]>([]);
+const contextSetting = getPreference<string>("lyrics_context_lines", "3");
+const contextLines = computed(() => Number(contextSetting.value) || 3);
+const sizeSetting = getPreference<string>(
+  props.mode === "panel" ? "lyrics_panel_scale" : "lyrics_fullscreen_scale",
+  "normal",
+);
+const LYRICS_SCALES: Record<string, number> = {
+  compact: 1.05,
+  normal: 1.2,
+  large: 1.4,
+};
+const lyricsScale = computed(
+  () => LYRICS_SCALES[sizeSetting.value] ?? LYRICS_SCALES.normal,
+);
+
+const reducedMotion = useMediaQuery("(prefers-reduced-motion: reduce)");
+const accentColor = computed(() => {
+  const rgb = props.palette?.primary ?? props.palette?.accent;
+  if (!rgb) return props.textColor;
+  try {
+    const color = Color.rgb(...rgb);
+    if (!color.isDark()) return color.string();
+    const onDark = props.palette?.on_dark;
+    return onDark ? Color.rgb(...onDark).string() : props.textColor;
+  } catch {
+    return props.textColor;
+  }
+});
+
 // Keep the clock inside the viewer so its 60 fps updates do not re-render a
 // parent or pass a changing prop through the component tree.
 const runClock = computed(() => props.active && props.position === undefined);
@@ -230,13 +235,42 @@ const effectivePosition = computed(() => {
   const base = sourcePosition.value;
   return base === undefined ? undefined : base + props.offset;
 });
+provide(lyricsPositionKey, effectivePosition);
 
-const setLineRef = (el: HTMLElement | null, index: number) => {
+const setLineRef = (target: unknown, index: number) => {
+  const el =
+    target instanceof HTMLElement
+      ? target
+      : (target as { $el?: unknown } | null)?.$el instanceof HTMLElement
+        ? (target as { $el: HTMLElement }).$el
+        : null;
   if (el) {
     lineRefs.set(index, el);
   } else {
     lineRefs.delete(index);
   }
+};
+
+const setPlainLineRef = (target: unknown, index: number) => {
+  const el =
+    target instanceof HTMLElement
+      ? target
+      : (target as { $el?: unknown } | null)?.$el instanceof HTMLElement
+        ? (target as { $el: HTMLElement }).$el
+        : null;
+  if (el) {
+    plainLineRefs.set(index, el);
+  } else {
+    plainLineRefs.delete(index);
+  }
+};
+
+const pausePlainScroll = () => {
+  plainFollow.value = false;
+  if (plainResume) clearTimeout(plainResume);
+  plainResume = setTimeout(() => {
+    plainFollow.value = true;
+  }, PLAIN_FOLLOW_RESUME_MS);
 };
 
 const beforeFirstLyric = computed(() => {
@@ -296,8 +330,6 @@ const hasTimestamps = computed(() => {
   }
   return false;
 });
-
-const NOTE_COUNT = 7;
 
 const fetchLyrics = () => {
   loading.value = true;
@@ -382,10 +414,15 @@ const fetchLyrics = () => {
       }
 
       for (let i = 0; i < contentLines.length; i++) {
+        const extracted = !isTranscript.value
+          ? extractParentheticalLanes(contentLines[i].text)
+          : { text: contentLines[i].text, lanes: [] };
         // Add the lyric line
         lines.push({
           time: contentLines[i].time,
-          text: contentLines[i].text,
+          text: extracted.text,
+          lanes: extracted.lanes.length ? extracted.lanes : undefined,
+          rtl: isRightToLeft(extracted.text),
           isBreak: false,
         });
 
@@ -438,29 +475,6 @@ const fetchLyrics = () => {
   }
 };
 
-// Note fill progress: derived from the active line's break timing.
-// When the active line is a break, fill notes proportionally across the
-// break duration. Otherwise return fully filled (irrelevant — not rendered).
-const noteProgressState = computed(() => {
-  const idx = activeLyricIndex.value;
-  if (idx < 0) return { filled: NOTE_COUNT, percent: 100 };
-  const line = displayLines.value[idx];
-  if (!line?.isBreak || !line.breakEnd) {
-    return { filled: NOTE_COUNT, percent: 100 };
-  }
-  const pos = effectivePosition.value || 0;
-  const duration = line.breakEnd - highlightLead.value - line.time;
-  if (duration <= 0) return { filled: NOTE_COUNT, percent: 100 };
-  const elapsed = Math.max(0, pos - line.time);
-  const noteProgress = (elapsed / duration) * NOTE_COUNT;
-  return {
-    filled: Math.min(NOTE_COUNT, Math.floor(noteProgress)),
-    percent: Math.round((noteProgress - Math.floor(noteProgress)) * 100),
-  };
-});
-const filledNoteCount = computed(() => noteProgressState.value.filled);
-const currentNoteFillPercent = computed(() => noteProgressState.value.percent);
-
 const LINE_TRANSITION_DURATION = 0.5;
 const transitionDuration = computed(() => `${LINE_TRANSITION_DURATION}s`);
 
@@ -476,32 +490,112 @@ const highlightLead = computed(() =>
   wordMode.value ? 0 : highlightLeadTime.value,
 );
 
-const activeWordPosition = computed(() => {
-  const position = effectivePosition.value;
-  if (position === undefined || !wordMode.value) return null;
-  return findActiveWord(displayLines.value, position);
+const karaokeLines = computed(() =>
+  wordMode.value
+    ? buildKaraokeLines(displayLines.value)
+    : new Map<number, KaraokeLine>(),
+);
+
+const plainDuration = computed(() => {
+  const stream = props.streamDetails?.duration;
+  if (stream && stream > 0) return stream;
+  const item = props.mediaItem;
+  if (item && "duration" in item) {
+    const duration = item.duration;
+    if (typeof duration === "number" && duration > 0) return duration;
+  }
+  return null;
 });
 
-// Template compares numbers, so frames that stay on the same word do not
-// re-render the sheet.
-const activeWordLineIndex = computed(
-  () => activeWordPosition.value?.lineIndex ?? -1,
-);
-const activeWordIndex = computed(
-  () => activeWordPosition.value?.wordIndex ?? -1,
-);
+const followPlainLyrics = () => {
+  if (hasTimestamps.value || !plainFollow.value || !scrollPlain.value) return;
+  const position = effectivePosition.value;
+  const duration = plainDuration.value;
+  const content = plainContentRef.value;
+  if (position === undefined || !duration || !content) return;
+  const viewport = content.closest(
+    '[data-slot="scroll-area-viewport"]',
+  ) as HTMLElement | null;
+  if (!viewport) return;
+  const progress = Math.min(1, Math.max(0, position / duration));
+  const index = Math.min(
+    displayLines.value.length - 1,
+    Math.floor(progress * displayLines.value.length),
+  );
+  const line = plainLineRefs.get(index);
+  if (!line) return;
+  viewport.scrollTop = Math.max(
+    0,
+    line.offsetTop - viewport.clientHeight * 0.35 + line.offsetHeight / 2,
+  );
+};
+
+watch([effectivePosition, plainDuration, scrollPlain], followPlainLyrics);
+
+const updateHaze = () => {
+  const container = syncedContainerRef.value;
+  if (
+    !container ||
+    !blurEnabled.value ||
+    isTranscript.value ||
+    props.syncDisabled ||
+    container.clientHeight <= 0
+  ) {
+    hazeStyles.value = [];
+    return;
+  }
+  const entries: { index: number; center: number }[] = [];
+  displayLines.value.forEach((_line, index) => {
+    const el = lineRefs.get(index);
+    if (!el) return;
+    entries.push({
+      index,
+      center: el.offsetTop + el.offsetHeight / 2 - container.scrollTop,
+    });
+  });
+  const pitch = medianPitch(entries.map((entry) => entry.center));
+  if (!pitch) {
+    hazeStyles.value = [];
+    return;
+  }
+  const reach = hazeReach(pitch, contextLines.value, container.clientHeight);
+  const focus = container.clientHeight * (props.anticipation > 0 ? 0.5 : 0.35);
+  const styles: (HazeStyle | undefined)[] = displayLines.value.map(
+    () => undefined,
+  );
+  for (const entry of entries) {
+    styles[entry.index] = hazeStyle(
+      entry.center,
+      focus,
+      reach,
+      blurEnabled.value,
+    );
+  }
+  hazeStyles.value = styles;
+};
+
+const pauseScrollFollow = () => {
+  if (!scrollAllowed.value) return;
+  scrollFollow.value = false;
+  if (scrollResume) clearTimeout(scrollResume);
+  scrollResume = setTimeout(() => {
+    scrollFollow.value = true;
+    const index = activeLyricIndex.value;
+    if (index >= 0) computeTranslateY(index);
+  }, 8000);
+};
 
 const computeTranslateY = (index: number) => {
   const el = lineRefs.get(index);
   const container = syncedContainerRef.value;
   if (!el || !container) return;
-
-  const containerHeight = container.clientHeight;
-  const anchorY = containerHeight * (props.anticipation > 0 ? 0.5 : 0.35);
-  const lineTop = el.offsetTop;
-  const lineHeight = el.offsetHeight;
-
-  contentTranslateY.value = anchorY - lineTop - lineHeight / 2;
+  if (!scrollAllowed.value || !scrollFollow.value) return;
+  const anchor = container.clientHeight * (props.anticipation > 0 ? 0.5 : 0.35);
+  container.scrollTop = Math.max(
+    0,
+    el.offsetTop + el.offsetHeight / 2 - anchor,
+  );
+  updateHaze();
 };
 
 const sameWords = (left: DisplayLine["words"], right: DisplayLine["words"]) => {
@@ -567,7 +661,8 @@ const restoreActiveLine = () => {
     const firstEl = lineRefs.get(0);
     const container = syncedContainerRef.value;
     if (firstEl && container) {
-      contentTranslateY.value = container.clientHeight - firstEl.offsetTop + 40;
+      container.scrollTop = 0;
+      updateHaze();
     }
   });
 };
@@ -586,6 +681,11 @@ watch(
       itemId = props.mediaItem?.item_id;
       previousItemPosition.value = sourcePosition.value;
     }
+    plainFollow.value = true;
+    if (plainResume) {
+      clearTimeout(plainResume);
+      plainResume = null;
+    }
     const previousLines = displayLines.value;
     fetchLyrics();
     if (sameDisplayLines(previousLines, displayLines.value)) {
@@ -593,7 +693,7 @@ watch(
       return;
     }
     activeLyricIndex.value = -1;
-    contentTranslateY.value = 99999;
+    contentTranslateY.value = 0;
     contentTransitionEnabled.value = false;
     lineRefs.clear();
     restoreActiveLine();
@@ -627,11 +727,10 @@ watch(highlightPosition, (newPosition: number | undefined) => {
       // Rewound before the first lyric — scroll content back out of view
       activeLyricIndex.value = -1;
       contentTransitionEnabled.value = true;
-      const firstEl = lineRefs.get(0);
       const container = syncedContainerRef.value;
-      if (firstEl && container) {
-        contentTranslateY.value =
-          container.clientHeight - firstEl.offsetTop + 40;
+      if (container) {
+        container.scrollTop = 0;
+        updateHaze();
       }
     }
   }
@@ -645,8 +744,27 @@ watch(beforeFirstLyric, (isBefore) => {
   }
 });
 
+watch(
+  [activeLyricIndex, blurEnabled, contextLines],
+  () => {
+    nextTick(updateHaze);
+  },
+  { flush: "post" },
+);
+watch(scrollAllowed, (enabled) => {
+  if (enabled) return;
+  scrollFollow.value = true;
+  const index = activeLyricIndex.value;
+  if (index >= 0) nextTick(() => computeTranslateY(index));
+});
+const onResize = () => updateHaze();
+window.addEventListener("resize", onResize);
 onBeforeUnmount(() => {
   lineRefs.clear();
+  plainLineRefs.clear();
+  if (plainResume) clearTimeout(plainResume);
+  if (scrollResume) clearTimeout(scrollResume);
+  window.removeEventListener("resize", onResize);
 });
 </script>
 
@@ -698,18 +816,40 @@ onBeforeUnmount(() => {
   font-style: italic;
 }
 
-/* Synced lyrics: fixed anchor with transform-based positioning */
+/* Synced lyrics: native scroll sheet with a soft mask at the edges. */
 .synced-container {
   height: 100%;
   width: 100%;
-  overflow: hidden;
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
   position: relative;
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    transparent 0%,
+    #000 14%,
+    #000 78%,
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    transparent 0%,
+    #000 14%,
+    #000 78%,
+    transparent 100%
+  );
+}
+.synced-container::-webkit-scrollbar {
+  display: none;
+}
+.synced-container--locked {
+  overflow: hidden;
 }
 
 .synced-content {
   text-align: center;
-  will-change: transform;
-  transition: transform v-bind(transitionDuration) ease;
+  padding: 20vh 0;
 }
 
 /* Non-synced static lyrics */
@@ -726,12 +866,14 @@ onBeforeUnmount(() => {
 
 .lyrics-line {
   padding: 10px 4px;
-  font-size: clamp(2rem, 4vw, 4rem);
+  font-size: calc(clamp(2rem, 4vw, 4rem) * var(--lyrics-scale, 1));
   font-weight: bold;
   opacity: 0.35;
   margin: 8px 0;
-  will-change: opacity;
-  transition: opacity v-bind(transitionDuration) ease;
+  will-change: opacity, filter;
+  transition:
+    opacity v-bind(transitionDuration) ease,
+    filter v-bind(transitionDuration) ease;
 }
 
 .lyrics-line.lyrics-line--far {
@@ -747,6 +889,22 @@ onBeforeUnmount(() => {
   color: v-bind(textColor);
 }
 
+.synced-container--blur .lyrics-line {
+  filter: blur(1.6px);
+}
+
+.synced-container--blur .lyrics-line.lyrics-line--far {
+  filter: blur(4px);
+}
+
+.synced-container--blur .lyrics-line.lyrics-line--hidden {
+  filter: blur(5px);
+}
+
+.synced-container--blur .lyrics-line.active {
+  filter: none;
+}
+
 /* Transcript text: prose alignment and spacing instead of sing-along styling */
 .read-as-prose {
   text-align: left;
@@ -759,21 +917,6 @@ onBeforeUnmount(() => {
   line-height: 1.5;
   padding: 4px;
   margin: 2px 0;
-}
-
-.break-note {
-  display: inline-block;
-  font-size: clamp(2rem, 4vw, 4rem);
-  margin: 0 0.15em;
-  color: v-bind(textColor);
-  opacity: 0.35;
-  background-image: none;
-  -webkit-text-fill-color: initial;
-}
-
-.break-note--filled,
-.break-note--filling {
-  opacity: 1;
 }
 
 .intro-fade-leave-active {

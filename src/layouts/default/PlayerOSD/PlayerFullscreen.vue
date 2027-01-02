@@ -8,6 +8,11 @@
       class="fullscreen-player-card z-0 overflow-x-hidden overflow-y-auto [overflow-wrap:break-word] shadow-[0_11px_15px_-7px_rgb(0_0_0/0.2),0_24px_38px_3px_rgb(0_0_0/0.14),0_9px_46px_8px_rgb(0_0_0/0.12)]"
       :style="[{ background: backgroundColor }, overlayVars]"
     >
+      <LyricsBackdrop
+        v-if="lyricsVisible && lyricsBackdrop"
+        :image="lyricsBackdrop"
+        :palette="store.activePlayer?.current_media?.palette"
+      />
       <VisualizerCanvas
         v-if="store.showFullscreenPlayer && visualizerActive"
         :preset="visualizerPresetPref"
@@ -48,7 +53,7 @@
           :class="store.mobileLayout ? 'me-[18px]' : 'me-[16px]'"
         >
           <PlayerFullscreenHeaderControls
-            :lyrics-state="lyricsState"
+            :lyrics-state="headerLyricsState"
             :lyrics-active="showLyrics"
             :transcript-sync-enabled="transcriptSyncEnabled"
             :transcript-timed="!!currentLyrics.synced"
@@ -245,6 +250,8 @@
               :lrc-lyrics="currentLyrics.synced"
               :word-lyrics="currentLyrics.words"
               :accurate-time="accurateTime"
+              mode="fullscreen"
+              :palette="store.activePlayer?.current_media?.palette"
               :offset="lyricsOffset"
               :sync-disabled="isEpisode && !transcriptSyncEnabled"
             />
@@ -547,6 +554,7 @@
 </template>
 
 <script setup lang="ts">
+import LyricsBackdrop from "@/components/LyricsBackdrop.vue";
 import LyricsViewer from "@/components/LyricsViewer.vue";
 import MarqueeText from "@/components/MarqueeText.vue";
 import PanelDragHandle from "@/components/PanelDragHandle.vue";
@@ -578,7 +586,11 @@ import {
   getPlayerName,
   isSpeakerPlayer,
 } from "@/helpers/players";
-import { ImageColorPalette, formatDuration } from "@/helpers/utils";
+import {
+  ImageColorPalette,
+  formatDuration,
+  getMediaImageUrl,
+} from "@/helpers/utils";
 import { cn } from "@/lib/utils";
 import LyricsOffsetMenuControl from "@/layouts/default/PlayerOSD/LyricsOffsetMenuControl.vue";
 import PlaybackSpeedDialog from "@/layouts/default/PlayerOSD/PlaybackSpeedDialog.vue";
@@ -844,7 +856,15 @@ const lyricsState = computed<
 
 // Lyrics are reached through a dedicated button in the header and shown in
 // their own panel, independent of the queue list (which has its own toggle).
+// A global lyrics switch hides the controls and closes the panel.
+const lyricsEnabled = getPreference<boolean>("lyrics_enabled", true);
+const headerLyricsState = computed(() =>
+  lyricsEnabled.value ? lyricsState.value : "none",
+);
 const showLyrics = ref(false);
+watch(lyricsEnabled, (enabled) => {
+  if (!enabled) showLyrics.value = false;
+});
 
 // Whether the transcript auto-scrolls with playback. Only relevant for episodes;
 // the user can disconnect it when ad insertions drift the position out of sync.
@@ -885,6 +905,10 @@ const lyricsVisible = computed(
 const { accurateTime } = useWordLyricsClock(
   computed(() => currentLyrics.value.words),
 );
+const lyricsBackdrop = computed(() => {
+  const imageUrl = store.activePlayer?.current_media?.image_url;
+  return imageUrl ? getMediaImageUrl(imageUrl) : null;
+});
 
 // If the panel was opened optimistically while lyrics were still loading but
 // the track turns out to have none, close it again so we don't show an empty
@@ -1423,7 +1447,9 @@ watchEffect(() => {
   // theme/palette treatment instead of forcing the dark look. This component is
   // permanently mounted via the OSD footer, so gate on the fullscreen player
   // actually being open, or --text-color would stay forced app-wide.
-  if (store.showFullscreenPlayer && visualizerDominant.value) {
+  const darkStage =
+    visualizerDominant.value || (showLyrics.value && !!lyricsBackdrop.value);
+  if (store.showFullscreenPlayer && darkStage) {
     document.documentElement.style.setProperty("--text-color", "#ffffff");
     document.documentElement.style.setProperty(
       "--text-color-inverse",
@@ -1471,9 +1497,10 @@ onBeforeUnmount(() => {
   flex-direction: column;
   padding: var(--device-inset-top) var(--device-inset-right) 0
     var(--device-inset-left);
-  /* Containing block for the visualizer layer (z-index 0); everything else
-     is lifted above it so the canvas renders strictly behind the content. */
+  /* Containing block for the visualizer and lyrics backdrop layers; everything
+     else is lifted above them so they render strictly behind the content. */
   position: relative;
+  isolation: isolate;
   /* A card opened again right after a swipe fades back in. Not a utility: those
      are !important and would block the inline transition of PanelDragHandle. */
   transition: opacity 0.28s cubic-bezier(0.4, 0, 0.2, 1);
@@ -1862,14 +1889,14 @@ button {
 
 .lyrics-wrapper :deep(.lyrics-line),
 .lyrics-wrapper :deep(.break-note) {
-  font-size: clamp(1.3rem, 4.5vw, 1.9rem);
+  font-size: calc(clamp(1.3rem, 4.5vw, 1.9rem) * var(--lyrics-scale, 1));
 }
 
 /* Tablet */
 @media (min-width: 600px) {
   .lyrics-wrapper :deep(.lyrics-line),
   .lyrics-wrapper :deep(.break-note) {
-    font-size: clamp(1.6rem, 3.5vw, 2.4rem);
+    font-size: calc(clamp(1.6rem, 3.5vw, 2.4rem) * var(--lyrics-scale, 1));
   }
 }
 
@@ -1877,7 +1904,7 @@ button {
 @media (min-width: 1280px) {
   .lyrics-wrapper :deep(.lyrics-line),
   .lyrics-wrapper :deep(.break-note) {
-    font-size: clamp(1.4rem, 2vw, 2.2rem);
+    font-size: calc(clamp(1.4rem, 2vw, 2.2rem) * var(--lyrics-scale, 1));
   }
 }
 
