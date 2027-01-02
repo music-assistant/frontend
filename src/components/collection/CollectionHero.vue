@@ -12,15 +12,12 @@
 
     <template v-if="item && parentFolders.length" #title>
       <nav
-        :aria-label="$t('parent_folders')"
+        :aria-label="$t('breadcrumb')"
         class="flex min-w-0 flex-wrap items-center gap-1 text-sm text-white/85 [text-shadow:0_1px_6px_rgba(0,0,0,0.5)]"
       >
         <template v-for="folder in parentFolders" :key="folder.itemId">
           <RouterLink
-            :to="{
-              name: 'collection',
-              params: { itemId: folder.itemId, provider: item.provider },
-            }"
+            :to="detailRoute({ ...item, item_id: folder.itemId })"
             class="min-w-0 truncate text-inherit hover:underline"
           >
             {{ folder.title }}
@@ -58,6 +55,7 @@ import DetailHeroPlayButton from "@/components/details/DetailHeroPlayButton.vue"
 import DetailHeroPlayedState from "@/components/details/DetailHeroPlayedState.vue";
 import DetailHeroTitle from "@/components/details/DetailHeroTitle.vue";
 import MediaCollectionThumb from "@/components/MediaCollectionThumb.vue";
+import { detailRoute } from "@/helpers/author_narrator";
 import { collectionLabelKey } from "@/helpers/collection";
 import { formatTotalDuration } from "@/helpers/duration";
 import { getPlayedState } from "@/helpers/played_state";

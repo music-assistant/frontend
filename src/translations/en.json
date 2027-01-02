@@ -2325,7 +2325,7 @@
     "collection_refresh_failed": "Could not update the played state of the collection",
     "collections": "Collections",
     "series": "Series",
-    "parent_folders": "Parent folders",
+    "breadcrumb": "Breadcrumb",
     "narrators": "Narrators",
     "queue_move_end": "Move to end",
     "discover": "Discover",

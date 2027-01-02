@@ -52,4 +52,16 @@ describe("detailRoute", () => {
   ])("%s of type %s opens %o", (mediaType, artistType, expected) => {
     expect(detailRoute(item(mediaType, artistType))).toEqual(expected);
   });
+
+  it.each([
+    ["audiobook___Series", "collection"],
+    ["playlist___spotify--1___Work", "playlistfolder"],
+  ])("collection %s opens %s", (item_id, name) => {
+    const collection = { ...item(MediaType.COLLECTION), item_id };
+
+    expect(detailRoute(collection)).toEqual({
+      name,
+      params: { itemId: item_id, provider: "deezer" },
+    });
+  });
 });

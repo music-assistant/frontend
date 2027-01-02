@@ -1,6 +1,7 @@
 import {
   AUDIOBOOK_ARTIST_LISTING_ROUTE,
   AUDIOBOOK_ARTIST_ROUTE,
+  PLAYLIST_FOLDER_ROUTE,
 } from "@/helpers/author_narrator";
 import type {
   RouteLocationNormalized,
@@ -61,8 +62,8 @@ export function isPreviousView(
   return router.options.history.state.back === to.fullPath;
 }
 
-// Details route name -> the library listing it sits under. Collections are
-// browsed from the audiobooks listing, which is where their route nests too.
+// Details route name -> the library listing it sits under. Audiobook series have
+// the collection route, folders of playlists one of their own.
 const LISTING_ROUTES: Record<string, string | undefined> = {
   album: "albums",
   artist: "artists",
@@ -73,6 +74,7 @@ const LISTING_ROUTES: Record<string, string | undefined> = {
   collection: "audiobooks",
   genre: "genres",
   playlist: "playlists",
+  [PLAYLIST_FOLDER_ROUTE]: "playlists",
   podcast: "podcasts",
   podcast_episode: "podcasts",
   radio: "radios",

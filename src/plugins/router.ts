@@ -2,6 +2,7 @@ import type { InterfaceSettingsPage } from "@/composables/useInterfaceSettings";
 import {
   AUDIOBOOK_ARTIST_LISTING_ROUTE,
   AUDIOBOOK_ARTIST_ROUTE,
+  PLAYLIST_FOLDER_ROUTE,
 } from "@/helpers/author_narrator";
 import { getDashboardViewerNavigationRedirect } from "@/helpers/dashboard_viewer_access";
 import { getGuestNavigationRedirect } from "@/helpers/guest_access";
@@ -415,6 +416,15 @@ export const routes: RouteRecordRaw[] = [
             component: () =>
               import(
                 /* webpackChunkName: "playlist" */ "@/views/PlaylistDetails.vue"
+              ),
+            props: true,
+          },
+          {
+            path: ":provider/collection/:itemId",
+            name: PLAYLIST_FOLDER_ROUTE,
+            component: () =>
+              import(
+                /* webpackChunkName: "collection" */ "@/views/CollectionDetails.vue"
               ),
             props: true,
           },

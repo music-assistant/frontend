@@ -76,7 +76,7 @@ describe("CollectionHero", () => {
       [
         "Rock/Pop",
         {
-          name: "collection",
+          name: "playlistfolder",
           params: {
             itemId: "playlist___spotify--1___Rock%2FPop",
             provider: "library",
@@ -86,7 +86,7 @@ describe("CollectionHero", () => {
       [
         "90s",
         {
-          name: "collection",
+          name: "playlistfolder",
           params: {
             itemId: "playlist___spotify--1___Rock%2FPop/90s",
             provider: "library",

@@ -102,6 +102,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { detailRoute } from "@/helpers/author_narrator";
 import { getMediaTypeIcon } from "@/helpers/media_type_icon";
 import { useQueueModes } from "@/layouts/default/PlayerOSD/useQueueModes";
 import { cn } from "@/lib/utils";
@@ -155,9 +156,6 @@ useResizeObserver(namesEl, ([entry]) => {
 
 const openItem = (item: ItemMapping) => {
   store.showFullscreenPlayer = false;
-  router.push({
-    name: item.media_type,
-    params: { itemId: item.item_id, provider: item.provider },
-  });
+  router.push(detailRoute(item));
 };
 </script>
