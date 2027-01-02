@@ -2,7 +2,10 @@
  * The item context menu only offers the changes that the role of the user may
  * make.
  */
-import { getContextMenuItems } from "@/layouts/default/ItemContextMenu.vue";
+import {
+  getContextMenuItems,
+  getPlaybackContextMenuItems,
+} from "@/layouts/default/ItemContextMenu.vue";
 import {
   type ItemMapping,
   type MediaItemType,
@@ -24,10 +27,15 @@ import {
 } from "../fixtures/scopes";
 import { track } from "../fixtures/track";
 import { album } from "../fixtures/album";
-import { eventbus } from "@/plugins/eventbus";
+import {
+  type DeleteConfirmationDialogEvent,
+  eventbus,
+} from "@/plugins/eventbus";
+import { toast } from "vue-sonner";
 
-const { apiMock, hasScope, storeMock, ConnectionLostError } = vi.hoisted(
-  () => ({
+const { apiMock, hasScope, i18nMock, storeMock, ConnectionLostError } =
+  vi.hoisted(() => ({
+    i18nMock: vi.fn((key: string, _args?: unknown[]) => key),
     apiMock: {
       providers: {
         "test_provider--1": { available: true, supported_features: [] },
@@ -36,6 +44,8 @@ const { apiMock, hasScope, storeMock, ConnectionLostError } = vi.hoisted(
       getProvider: vi.fn(),
       getLibraryItem: vi.fn(),
       getCoreConfigValue: vi.fn(),
+      markOlderEpisodesPlayed: vi.fn(),
+      markEpisodesPlayed: vi.fn(),
       sendCommand: vi.fn(),
       providerManifests: {},
       players: {},
@@ -43,11 +53,11 @@ const { apiMock, hasScope, storeMock, ConnectionLostError } = vi.hoisted(
     },
     hasScope: vi.fn<(scope: Scope) => boolean>(),
     storeMock: {
+      activePlayer: undefined as object | undefined,
       enabledPlugins: new Set<string>(),
     },
     ConnectionLostError: class extends Error {},
-  }),
-);
+  }));
 
 vi.mock("@/plugins/api", () => ({
   default: apiMock,
@@ -60,7 +70,10 @@ vi.mock("@/plugins/auth", () => ({ authManager: { hasScope } }));
 vi.mock("@/plugins/eventbus", () => ({
   eventbus: { on: vi.fn(), off: vi.fn(), emit: vi.fn() },
 }));
-vi.mock("@/plugins/i18n", () => ({ $t: (key: string) => key }));
+vi.mock("@/plugins/i18n", () => ({ $t: i18nMock }));
+vi.mock("vue-sonner", () => ({
+  toast: { success: vi.fn(), error: vi.fn() },
+}));
 
 const LIBRARY_CHANGES = [
   "add_library",
@@ -71,6 +84,7 @@ const LIBRARY_CHANGES = [
   "remove_playlist",
   "mark_played",
   "mark_unplayed",
+  "mark_older_played",
 ];
 
 // a library track listed in a playlist the user may edit
@@ -98,6 +112,7 @@ beforeEach(() => {
   apiMock.getLibraryItem.mockResolvedValue(null);
   apiMock.getCoreConfigValue.mockResolvedValue(false);
   storeMock.enabledPlugins.clear();
+  storeMock.activePlayer = undefined;
 });
 
 describe("share links in the item context menu", () => {
@@ -183,6 +198,86 @@ describe("library changes in the item context menu", () => {
     expect(offered.filter((label) => LIBRARY_CHANGES.includes(label))).toEqual(
       [],
     );
+  });
+});
+
+describe("marking older episodes as played", () => {
+  const episode = podcastEpisode({ provider: "test_provider--1" });
+
+  it("asks first, then marks them and tells how many", async () => {
+    hasScope.mockImplementation(scopeChecker(BUILTIN_ROLE_SCOPES.user));
+    apiMock.markOlderEpisodesPlayed.mockResolvedValue(3);
+    const entries = await getContextMenuItems([episode]);
+
+    await entries.find((x) => x.label === "mark_older_played")?.action?.();
+
+    expect(apiMock.markOlderEpisodesPlayed).not.toHaveBeenCalled();
+    expect(eventbus.emit).toHaveBeenCalledOnce();
+    const [name, dialog] = vi.mocked(eventbus.emit).mock
+      .lastCall as unknown as [string, DeleteConfirmationDialogEvent];
+    expect(name).toBe("deleteConfirmationDialog");
+    await dialog.onConfirm?.();
+    expect(apiMock.markOlderEpisodesPlayed).toHaveBeenCalledWith(episode);
+    await vi.waitFor(() =>
+      expect(toast.success).toHaveBeenCalledWith("mark_played_done"),
+    );
+  });
+
+  it("is not offered to a guest", async () => {
+    hasScope.mockImplementation(scopeChecker(BUILTIN_ROLE_SCOPES.guest));
+
+    expect(await offeredLabels([episode])).not.toContain("mark_older_played");
+  });
+});
+
+describe("marking a selection of episodes as played", () => {
+  const selection = Array.from({ length: 30 }, (_, i) =>
+    podcastEpisode({
+      item_id: String(i),
+      provider_mappings: [providerMapping()],
+    }),
+  );
+
+  beforeEach(() => {
+    hasScope.mockImplementation(scopeChecker(BUILTIN_ROLE_SCOPES.user));
+    storeMock.activePlayer = {};
+  });
+
+  it.each([
+    { action: "mark_played", fully_played: false, done: "mark_played_done" },
+    { action: "mark_unplayed", fully_played: true, done: "mark_unplayed_done" },
+  ])("tells how many it did: $done", async ({ action, fully_played, done }) => {
+    apiMock.markEpisodesPlayed.mockResolvedValue(undefined);
+    const entries = await getPlaybackContextMenuItems(
+      selection.map((episode) => ({ ...episode, fully_played })),
+    );
+
+    await entries.find((x) => x.label === action)?.action?.();
+
+    expect(i18nMock).toHaveBeenCalledWith(done, [30]);
+    expect(toast.success).toHaveBeenCalledExactlyOnceWith(done);
+  });
+
+  it("sends them in batches and counts the ones that failed", async () => {
+    vi.spyOn(console, "error").mockImplementationOnce(() => {});
+    apiMock.markEpisodesPlayed
+      .mockResolvedValueOnce(undefined)
+      .mockRejectedValueOnce(new ConnectionLostError());
+    const entries = await getPlaybackContextMenuItems(selection);
+
+    await entries.find((x) => x.label === "mark_played")?.action?.();
+
+    expect(
+      apiMock.markEpisodesPlayed.mock.calls.map(([batch, played]) => [
+        batch.length,
+        played,
+      ]),
+    ).toEqual([
+      [25, true],
+      [5, true],
+    ]);
+    expect(i18nMock).toHaveBeenCalledWith("mark_played_partial_failure", [5]);
+    expect(toast.success).not.toHaveBeenCalled();
   });
 });
 

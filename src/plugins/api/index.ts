@@ -2418,6 +2418,32 @@ export class MusicAssistantApi {
     );
   }
 
+  public markEpisodesPlayed(
+    episodes: PodcastEpisode[],
+    played: boolean,
+    options?: CommandOptions,
+  ): Promise<void> {
+    // optimistically update the local objects so the UI reflects the new state
+    for (const episode of episodes) {
+      episode.fully_played = played;
+      episode.resume_position_ms = 0;
+    }
+    return this.sendCommand(
+      played ? "music/mark_items_played" : "music/mark_items_unplayed",
+      { media_items: episodes },
+      options,
+    );
+  }
+
+  public markOlderEpisodesPlayed(episode: PodcastEpisode): Promise<number> {
+    // Mark the episodes older than this one as played; resolves how many that were
+    return this.sendCommand("music/podcasts/mark_older_episodes_played", {
+      item_id: episode.podcast.item_id,
+      provider_instance_id_or_domain: episode.provider,
+      episode_id: episode.item_id,
+    });
+  }
+
   // PlayerQueue related functions/commands
 
   public async getPlayerQueues(): Promise<PlayerQueue[]> {
