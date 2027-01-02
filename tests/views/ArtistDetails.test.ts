@@ -2,6 +2,7 @@ import type { MusicAssistantApi } from "@/plugins/api";
 import {
   AlbumType,
   ArtistType,
+  ProviderFeature,
   ListingType,
   SortDirection,
   SortField,
@@ -14,10 +15,14 @@ import { flushPromises, mount, VueWrapper } from "@vue/test-utils";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { album } from "../fixtures/album";
 import { artist } from "../fixtures/artist";
+import { playlist } from "../fixtures/playlist";
 import { track } from "../fixtures/track";
+import { providerInstance } from "../fixtures/providerInstance";
 import { providerMapping } from "../fixtures/providerMapping";
 
 const {
+  providersMock,
+  mockLoadArtistPlaylists,
   mockGetArtist,
   mockGetArtistAudiobooks,
   mockSubscribe,
@@ -35,6 +40,8 @@ const {
   mockLoadArtistAppearsOn,
   mockLoadArtistAppearsOnCount,
 } = vi.hoisted(() => ({
+  providersMock: {} as Record<string, unknown>,
+  mockLoadArtistPlaylists: vi.fn(),
   mockGetArtist: vi.fn<MusicAssistantApi["getArtist"]>(),
   mockGetArtistAudiobooks: vi.fn<MusicAssistantApi["getArtistAudiobooks"]>(),
   mockSubscribe: vi.fn(() => () => {}),
@@ -68,16 +75,18 @@ vi.mock("vue-router", async (importOriginal) => ({
   useRouter: () => ({ replace: mockRouterReplace }),
 }));
 
-vi.mock("@/plugins/api", () => ({
-  api: {
+vi.mock("@/plugins/api", () => {
+  const api = {
     getArtist: mockGetArtist,
     getArtistAudiobooks: mockGetArtistAudiobooks,
     subscribe: mockSubscribe,
     subscribe_multi: mockSubscribe,
-    providers: {},
+    providers: providersMock,
+    providerManifests: {},
     getProvider: () => undefined,
-  },
-}));
+  };
+  return { api, default: api };
+});
 
 // row titles are translated in the view's script, so the keys are what the
 // stubs report back and the assertions stay independent of en.json
@@ -101,6 +110,7 @@ vi.mock("@/components/artist/artistRows", () => ({
 // checks) are the real ones so the rows are derived the way they are in the app
 vi.mock("@/components/artist/artistData", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/components/artist/artistData")>()),
+  loadArtistPlaylists: mockLoadArtistPlaylists,
   loadArtistReleases: mockLoadArtistReleases,
   artistAlbumsCountBySource: mockArtistAlbumsCountBySource,
   loadArtistDiscography: mockLoadArtistDiscography,
@@ -235,6 +245,8 @@ describe("ArtistDetails", () => {
       }));
     // a library artist mapped to a provider that can supply the row
     mockArtistRowSources.mockReset().mockReturnValue(["library", "all"]);
+    for (const key of Object.keys(providersMock)) delete providersMock[key];
+    mockLoadArtistPlaylists.mockReset().mockResolvedValue([playlist()]);
     mockLoadArtistReleases.mockReset().mockResolvedValue(RELEASES);
     mockArtistAlbumsCountBySource.mockReset().mockResolvedValue(4);
     mockLoadArtistDiscography.mockReset().mockResolvedValue([album()]);
@@ -247,6 +259,58 @@ describe("ArtistDetails", () => {
       .mockReset()
       .mockResolvedValue([album({ item_id: "3" })]);
     mockLoadArtistAppearsOnCount.mockReset().mockResolvedValue(1);
+  });
+
+  function playlistArtist() {
+    const provider = providerInstance({
+      instance_id: "soundcloud--abc",
+      domain: "soundcloud",
+      name: "SoundCloud",
+      is_streaming_provider: true,
+      supported_features: [ProviderFeature.ARTIST_PLAYLISTS],
+    });
+    providersMock[provider.instance_id] = provider;
+    mockAvailableArtistRowIds.mockReturnValue(["playlists"]);
+    return artist({
+      provider_mappings: [
+        providerMapping({
+          item_id: "67208",
+          provider_instance: provider.instance_id,
+          provider_domain: provider.domain,
+        }),
+      ],
+    });
+  }
+
+  it("loads playlists on a mapped artist page and respects row visibility", async () => {
+    const item = playlistArtist();
+    const wrapper = await mountDetails(item);
+    expect(renderedRows(wrapper)).toEqual(["playlists"]);
+    expect(mockLoadArtistPlaylists).toHaveBeenCalledTimes(1);
+    wrapper.unmount();
+
+    mockLoadArtistPlaylists.mockClear();
+    mockResolveArtistRows.mockImplementation((order: string[]) => ({
+      order,
+      hidden: new Set(["playlists"]),
+    }));
+    const hidden = await mountDetails(item);
+    expect(renderedRows(hidden)).not.toContain("playlists");
+    expect(mockLoadArtistPlaylists).not.toHaveBeenCalled();
+  });
+
+  it("shows the empty message when another playlist source is available", async () => {
+    mockArtistRowSources.mockReturnValue([
+      "soundcloud--abc",
+      "soundcloud--def",
+    ]);
+    mockLoadArtistPlaylists.mockResolvedValue([]);
+
+    const wrapper = await mountDetails(playlistArtist());
+
+    const shelf = wrapper.getComponent({ name: "ReleaseShelf" });
+    expect(shelf.props("items")).toEqual([]);
+    expect(shelf.props("emptyMessage")).toBe("artist_row_empty");
   });
 
   it("renders the rows in the resolved order", async () => {
