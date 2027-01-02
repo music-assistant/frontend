@@ -204,6 +204,16 @@ describe("InterfaceSettings", () => {
       "audiobook_chapter_progress",
       "volume_slider_mode",
       "volume_haptics",
+      "lyrics_karaoke",
+      "lyrics_blur",
+      "lyrics_scroll",
+      "lyrics_context_lines",
+      "lyrics_enabled",
+      "lyrics_panel_scale",
+      "lyrics_fullscreen_scale",
+      "lyrics_ambient_motion",
+      "lyrics_scroll_plain",
+      "lyrics_estimated_sweep",
     ]);
     expect(keys.filter((key) => DEVICE_SETTING_KEYS.has(key))).toEqual([]);
   });

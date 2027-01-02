@@ -773,7 +773,8 @@
             "preferences": "Preferences",
             "display_settings": "Display",
             "dsp": "DSP",
-            "audiobooks": "Audiobooks"
+            "audiobooks": "Audiobooks",
+            "lyrics": "Lyrics"
         },
         "remote_access_qr_code": "QR Code",
         "remote_access_qr_code_description": "Scan with your phone camera to connect instantly.",
@@ -834,6 +835,61 @@
         "volume_haptics": {
             "label": "Volume haptic feedback",
             "description": "Vibrate while adjusting the volume slider. Touch devices with a vibration motor only."
+        },
+        "lyrics_karaoke": {
+            "label": "Karaoke fill",
+            "description": "Glide the highlight across each word while it is sung. Turn it off to keep plain highlighted lines."
+        },
+        "lyrics_blur": {
+            "label": "Blur distant lines",
+            "description": "Blur and dim the lines further from the one being sung, so the active line stands out."
+        },
+        "lyrics_scroll": {
+            "label": "Scroll lyrics",
+            "description": "Let the lyrics sheet be scrolled freely. Following the song resumes after a few seconds or when a line is clicked."
+        },
+        "lyrics_context_lines": {
+            "label": "Lines around the active line",
+            "description": "How far lines stay legible around the line being sung.",
+            "options": {
+                "2": "2 lines",
+                "3": "3 lines",
+                "4": "4 lines"
+            }
+        },
+        "lyrics_enabled": {
+            "label": "Show lyrics and transcript controls",
+            "description": "Show the lyrics button and transcript controls in the player."
+        },
+        "lyrics_panel_scale": {
+            "label": "Lyrics size in the party view",
+            "description": "How large lyrics are drawn in the party view.",
+            "options": {
+                "compact": "Compact",
+                "normal": "Normal",
+                "large": "Large"
+            }
+        },
+        "lyrics_fullscreen_scale": {
+            "label": "Lyrics size in fullscreen",
+            "description": "How large lyrics are drawn in the fullscreen player.",
+            "options": {
+                "compact": "Compact",
+                "normal": "Normal",
+                "large": "Large"
+            }
+        },
+        "lyrics_ambient_motion": {
+            "label": "Ambient motion",
+            "description": "Let the colour field behind the lyrics drift slowly. Turn it off for a still background."
+        },
+        "lyrics_scroll_plain": {
+            "label": "Follow unsynchronised lyrics",
+            "description": "Scroll lyrics that have no timestamps along with the song, so the part being sung stays in view."
+        },
+        "lyrics_estimated_sweep": {
+            "label": "Fill lyrics without word timing",
+            "description": "When a song only has line-synced lyrics, fill each line over its own duration. The fill is estimated from the line's length, so it follows the song roughly rather than word by word. Requires karaoke fill."
         },
         "genre_management": "Genre management",
         "genre_management_description": "Manage default genres and restore genre defaults",
