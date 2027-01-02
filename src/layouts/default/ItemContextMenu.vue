@@ -577,6 +577,8 @@ export const showPlayMenuForMediaItem = async function (
   tracksSortBy?: string,
   tracksSortField?: SortField,
   tracksSortDirection?: SortDirection,
+  // play exactly the version the item's provider uri names
+  pinSource = false,
 ) {
   // open the play menu by emitting the event
 
@@ -608,6 +610,7 @@ export const showPlayMenuForMediaItem = async function (
         playableItems.length == 1 ? tracksSortBy : undefined,
         playableItems.length == 1 ? tracksSortField : undefined,
         playableItems.length == 1 ? tracksSortDirection : undefined,
+        pinSource,
       ),
     );
   }
@@ -622,7 +625,7 @@ export const showPlayMenuForMediaItem = async function (
         playMedia(
           playableItems.map((x) => x.uri),
           QueueOption.REPLACE,
-          { shuffle: true },
+          { shuffle: true, ...(pinSource && { pin_source: true }) },
         );
       },
       icon: Shuffle,
@@ -1881,13 +1884,15 @@ const STANDARD_QUEUE_OPTION_LABELS: Partial<Record<QueueOption, string>> = {
  * gets every way; the standard experience gets three: playing now the server's
  * default way, playing next and adding to the queue. On a queue that plays a mix,
  * adding reads as adding to the mix. tracksSortBy orders the tracks of an album or
- * playlist the way its page shows them.
+ * playlist the way its page shows them. pinSource plays exactly the versions the
+ * items' provider uris name.
  */
 const buildEnqueueMenuItems = function (
   items: MediaItemTypeOrItemMapping[],
   tracksSortBy?: string,
   tracksSortField?: SortField,
   tracksSortDirection?: SortDirection,
+  pinSource = false,
 ): ContextMenuItem[] {
   const expert = expertMode();
   // left unset, playing now follows the server's own default
@@ -1918,13 +1923,17 @@ const buildEnqueueMenuItems = function (
       },
       action: () => {
         const uris = items.map((x) => x.uri);
+        const pin = pinSource && { pin_source: true };
         if (tracksSortField) {
           playMedia(uris, option, {
             sort_field: tracksSortField,
             sort_direction: tracksSortDirection,
+            ...pin,
           });
         } else if (tracksSortBy) {
-          playMedia(uris, option, { sort_by: tracksSortBy });
+          playMedia(uris, option, { sort_by: tracksSortBy, ...pin });
+        } else if (pin) {
+          playMedia(uris, option, pin);
         } else {
           playMedia(uris, option);
         }

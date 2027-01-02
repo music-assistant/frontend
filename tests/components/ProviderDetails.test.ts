@@ -10,15 +10,17 @@ import { store } from "@/plugins/store";
 import { mount } from "@vue/test-utils";
 import type { DirectiveBinding } from "vue";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { album } from "../fixtures/album";
 import { audioFormat } from "../fixtures/audioFormat";
 import { providerMapping } from "../fixtures/providerMapping";
 import { radio } from "../fixtures/radio";
 import { track } from "../fixtures/track";
 import { user } from "../fixtures/user";
 
-const { emitEvent, copyToClipboard } = vi.hoisted(() => ({
+const { emitEvent, copyToClipboard, playVersion } = vi.hoisted(() => ({
   emitEvent: vi.fn(),
   copyToClipboard: vi.fn(),
+  playVersion: vi.fn(),
 }));
 
 vi.mock("@/plugins/api", async () => {
@@ -44,7 +46,11 @@ vi.mock("@/plugins/eventbus", () => ({
 
 vi.mock("@/helpers/utils", () => ({ copyToClipboard }));
 
-// a wide screen, which has room for the sample button, unless a test narrows it
+vi.mock("@/helpers/media_item_actions", () => ({
+  handlePlayVersionBtnClick: playVersion,
+}));
+
+// a wide screen, unless a test narrows it
 const viewport = vi.hoisted(() => ({ wide: true }));
 vi.mock("@/plugins/breakpoint", () => ({
   getBreakpointValue: () => viewport.wide,
@@ -113,15 +119,35 @@ describe("ProviderDetails", () => {
     await wrapper.setProps({
       itemDetails: radio({
         provider: "test_provider",
-        provider_mappings: [providerMapping({ item_id: "item-2" })],
+        provider_mappings: [
+          providerMapping({ url: "https://music.example/radio/1" }),
+        ],
       }),
     });
 
     holdHandler(new Event("touchstart"));
+
+    expect(openedMenuItems().map((x) => x.label)).toContain(
+      "tooltip.open_provider_link",
+    );
+  });
+
+  it("opens the menu of the exact version when one source holds two", async () => {
+    const wrapper = await mountItem(
+      album({
+        provider: "test_provider",
+        provider_mappings: [
+          providerMapping(),
+          providerMapping({ item_id: "item-2" }),
+        ],
+      }),
+    );
+
+    await wrapper.findAll('[aria-label^="more_options"]')[1].trigger("click");
     openedMenuItems()[0].action!();
 
     expect(copyToClipboard).toHaveBeenCalledWith(
-      "test_provider--1://radio/item-2",
+      "test_provider--1://album/item-2",
     );
   });
 
@@ -177,9 +203,6 @@ describe("the sources of a track", () => {
       expect(row(wrapper).find("img").exists()).toBe(true);
       expect(row(wrapper).text()).not.toContain("kHz");
       expect(row(wrapper).text()).not.toContain("test_provider--1://");
-      expect(wrapper.find('[aria-label="tooltip.play_sample"]').exists()).toBe(
-        false,
-      );
       expect(wrapper.find('[aria-label^="more_options"]').exists()).toBe(true);
     });
 
@@ -271,14 +294,24 @@ describe("the sources of a track", () => {
       store.currentUser = user({ preferences: { expert_mode: true } });
     });
 
-    it("shows the technical details and the sample button", async () => {
+    it("shows the technical details", async () => {
       const wrapper = await mountTrack();
 
       expect(row(wrapper).text()).toContain("96kHz/24");
       expect(row(wrapper).text()).toContain("test_provider--1://track/item-1");
-      expect(wrapper.find('[aria-label="tooltip.play_sample"]').exists()).toBe(
-        true,
+    });
+
+    it("adds the speaker layout of a surround version to them", async () => {
+      const wrapper = await mountTrack(
+        providerMapping({ audio_format: audioFormat({ channels: 6 }) }),
       );
+
+      expect(
+        wrapper
+          .get('[data-slot="item-description"]')
+          .text()
+          .replace(/\s+/g, " "),
+      ).toContain("44.1kHz/16 bits | 5.1 |");
     });
 
     it("opens the source's page from its link, not from its row", async () => {
@@ -290,5 +323,92 @@ describe("the sources of a track", () => {
       await row(wrapper).get("a").trigger("click");
       expect(open).toHaveBeenCalledWith(streaming.url, "_blank");
     });
+  });
+});
+
+describe("the play button of a version", () => {
+  const PLAY_BUTTON = '[aria-label^="tooltip.play_this_version"]';
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    holdHandler = undefined!;
+  });
+
+  afterEach(() => {
+    viewport.wide = true;
+  });
+
+  it.each([true, false])(
+    "plays the version of its row, on a wide screen: %s",
+    async (wide) => {
+      viewport.wide = wide;
+      const open = vi.spyOn(window, "open").mockImplementation(() => null);
+      const item = album({
+        provider_mappings: [
+          providerMapping(),
+          providerMapping({
+            item_id: "item-2",
+            url: "https://music.example/album/2",
+          }),
+        ],
+      });
+      const wrapper = await mountItem(item);
+
+      await wrapper
+        .findAll(PLAY_BUTTON)[1]
+        .trigger("click", { clientX: 10, clientY: 20 });
+
+      expect(playVersion.mock.calls).toEqual([
+        [item, "test_provider--1://album/item-2", 10, 20],
+      ]);
+      // the row's own click opens the source's page
+      expect(open).not.toHaveBeenCalled();
+      open.mockRestore();
+    },
+  );
+
+  it("is on every source of a track but not on the library row", async () => {
+    const wrapper = await mountItem(
+      track({ provider: "library", provider_mappings: [providerMapping()] }),
+    );
+
+    expect(wrapper.findAll('[data-slot="item"]')).toHaveLength(2);
+    expect(wrapper.findAll(PLAY_BUTTON)).toHaveLength(1);
+  });
+
+  it("is left out for other media types", async () => {
+    const wrapper = await mountDetails();
+
+    expect(wrapper.find(PLAY_BUTTON).exists()).toBe(false);
+  });
+
+  it("is disabled for an unavailable version", async () => {
+    const wrapper = await mountItem(
+      track({ provider_mappings: [providerMapping({ available: false })] }),
+    );
+
+    expect(wrapper.get(PLAY_BUTTON).attributes("disabled")).toBeDefined();
+  });
+});
+
+describe("the speaker layout of a version", () => {
+  it.each([
+    [1, undefined],
+    [2, undefined],
+    [6, "5.1"],
+    [8, "7.1"],
+  ])("marks a version with %i channels as %s", async (channels, label) => {
+    const wrapper = await mountItem(
+      album({
+        provider_mappings: [
+          providerMapping({ audio_format: audioFormat({ channels }) }),
+        ],
+      }),
+    );
+
+    const badge = wrapper.find(
+      '[data-slot="item-actions"] [data-slot="badge"]',
+    );
+    expect(badge.exists() ? badge.text() : undefined).toBe(label);
   });
 });

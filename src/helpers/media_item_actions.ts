@@ -102,6 +102,34 @@ export const handlePlayBtnClick = async function (
 };
 
 /**
+ * Handle a click on the play button of one version of a media item.
+ *
+ * versionUri is the provider uri of that version. posX/posY anchor the play menu,
+ * which is shown instead when there is no usable active player.
+ */
+export const handlePlayVersionBtnClick = function (
+  item: MediaItemType,
+  versionUri: string,
+  posX: number,
+  posY: number,
+) {
+  if (store.activePlayer?.available) {
+    playMedia(versionUri, undefined, { pin_source: true });
+    return;
+  }
+  showPlayMenuForMediaItem(
+    { ...item, uri: versionUri },
+    undefined,
+    posX,
+    posY,
+    undefined,
+    undefined,
+    undefined,
+    true,
+  ).catch(reportPlayError);
+};
+
+/**
  * Handle a click on a media item, opening its details view or playing it.
  *
  * posX/posY anchor the menu for item types that show one instead. sortBy is
