@@ -1,8 +1,7 @@
 <template>
   <Card class="gap-0 py-0">
-    <!-- not pr-14: Vuetify has a class of that name, which ignores the breakpoint -->
     <CardHeader
-      class="relative flex items-center gap-3 p-4 pr-[3.5rem] sm:items-start sm:gap-4 sm:p-6 sm:pr-16"
+      class="relative flex items-center gap-3 p-4 pr-14 sm:items-start sm:gap-4 sm:p-6 sm:pr-16"
     >
       <ProviderIcon
         :domain="config.domain"

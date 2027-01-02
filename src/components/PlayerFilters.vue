@@ -2,9 +2,7 @@
   <!-- on a phone the search and the filters lay out in the row of the panel
        (see SettingsListPanel): the search stays beside what ends that row and
        the filters get a full row under them, which scrolls sideways when they
-       do not fit. On a tablet the filters go under the search. Vuetify has
-       flex-wrap and order classes that ignore a breakpoint, so those are on a
-       variant alone -->
+       do not fit. On a tablet the filters go under the search. -->
   <div
     class="flex flex-1 items-stretch gap-3 max-md:contents md:max-[961px]:flex-col min-[961px]:flex-wrap"
   >

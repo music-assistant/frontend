@@ -83,7 +83,7 @@
 :root {
   color-scheme: light;
   --radius: 0.625rem;
-  /* Light theme - matching Vuetify light */
+  /* Light theme */
   --background: #f5f5f5;
   --foreground: #000000;
   --card: #ffffff;
@@ -128,7 +128,7 @@
 
 .dark {
   color-scheme: dark;
-  /* Dark theme - matching Vuetify dark */
+  /* Dark theme */
   --background: #181818;
   --foreground: #ffffff;
   --card: #232323;

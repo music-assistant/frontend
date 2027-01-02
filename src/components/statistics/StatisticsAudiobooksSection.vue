@@ -85,13 +85,11 @@
         <template v-if="people.length > 1" #header>
           <Tabs v-model="selectedType" class="max-w-full min-w-0">
             <TabsList :aria-label="$t('statistics_people')">
-              <!-- Vuetify's own .border colours the trigger's transparent border;
-                   the state variant outranks it -->
               <TabsTrigger
                 v-for="{ type, tab } in people"
                 :key="type"
                 :value="type"
-                class="px-[12px] text-[13px] data-[state=inactive]:border-transparent"
+                class="px-3 text-[13px] data-[state=inactive]:border-transparent"
               >
                 {{ $t(tab) }}
               </TabsTrigger>

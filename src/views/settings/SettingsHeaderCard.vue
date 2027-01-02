@@ -8,7 +8,7 @@
         )
       "
     >
-      <!-- not rounded-xl: Vuetify has a class of that name, which ignores the breakpoint -->
+      <!-- not rounded-xl: its rule in style.css ignores the breakpoint -->
       <div
         :class="
           cn(

@@ -31,7 +31,7 @@
         <Badge
           v-if="comparison"
           variant="outline"
-          class="mt-3 max-w-full gap-1.5 border-[1px] border-white/25 bg-black/40 px-2.5 py-[3px] leading-4 text-white"
+          class="mt-3 max-w-full gap-1.5 border-white/25 bg-black/40 px-2.5 py-[3px] leading-4 text-white"
         >
           <component
             :is="comparison.icon"

@@ -109,8 +109,7 @@ const THEME_LABEL_KEYS: Readonly<Record<ThemePreference, string>> = {
 const reloading = ref(false);
 
 // NOTE: the app applies the theme as the preference changes; this card must not
-// apply it — an extra useColorMode instance here would fight useThemePreference
-// and desync tailwind from Vuetify.
+// apply it — an extra useColorMode instance here would fight useThemePreference.
 const theme = computed(() => getThemePreference());
 
 // TODO: Remove the localStorage fallback once migration period is over

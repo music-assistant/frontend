@@ -6,7 +6,7 @@
         as="button"
         type="button"
         variant="secondary"
-        class="cursor-pointer gap-1.5 bg-muted text-muted-foreground hover:bg-accent hover:text-accent-foreground"
+        class="cursor-pointer gap-1.5 text-muted-foreground hover:bg-accent hover:text-accent-foreground"
         :aria-label="`${$t('row_source')}: ${label}`"
       >
         <ProviderIcon v-if="domain" :domain="domain" :size="12" />
@@ -34,13 +34,11 @@
     </DropdownMenuContent>
   </DropdownMenu>
 
-  <!-- plain: bg-muted, because Vuetify's .bg-secondary forces its own text
-       colour over text-muted-foreground -->
   <Badge
     v-else
     as="span"
     variant="secondary"
-    class="gap-1.5 bg-muted text-muted-foreground"
+    class="gap-1.5 text-muted-foreground"
   >
     <ProviderIcon v-if="domain" :domain="domain" :size="12" />
     {{ label }}
