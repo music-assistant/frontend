@@ -41,7 +41,7 @@
           v-for="(label, i) in itemLabels"
           :key="i"
           variant="default"
-          class="text-xs"
+          class="max-w-full text-xs whitespace-normal [overflow-wrap:anywhere]"
         >
           {{ label }}
         </Badge>
