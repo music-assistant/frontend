@@ -134,7 +134,7 @@ const form = useForm({
     onSubmit: schema,
   },
   onSubmit: async ({ value }) => {
-    await save(value);
+    await save(schema.parse(value));
   },
 });
 

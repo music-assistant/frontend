@@ -162,7 +162,7 @@ const form = useForm({
     onSubmit: schema,
   },
   onSubmit: async ({ value }) => {
-    await save(value);
+    await save(schema.parse(value));
   },
 });
 
@@ -232,7 +232,7 @@ watch(
 
 const fetchItemDetails = () => {
   if (isEditMode.value) return;
-  const url = form.getFieldValue("url");
+  const url = form.getFieldValue("url").trim();
   if (!url || !["http", "rtsp"].some((prefix) => url.startsWith(prefix))) {
     return;
   }
