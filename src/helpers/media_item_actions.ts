@@ -171,13 +171,7 @@ export const handleMediaItemClick = async function (
 
   // open menu for collection items
   if (item.media_type == MediaType.COLLECTION) {
-    router.push({
-      name: "collection",
-      params: {
-        itemId: item.item_id,
-        provider: item.provider,
-      },
-    });
+    router.push(detailRoute(item));
     return;
   }
 

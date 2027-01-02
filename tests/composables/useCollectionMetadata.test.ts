@@ -117,6 +117,18 @@ describe("useCollectionMetadata", () => {
     },
   );
 
+  it("updates a collection holding the book in a subfolder", async () => {
+    const parent = collection("parent");
+    parent.items = [collection("a")] as unknown as Audiobook[];
+    scope = effectScope();
+    scope.run(() => useCollectionMetadata(() => [parent]));
+
+    played(EventType.PLAYLOG_UPDATED, FINISHED);
+    await flushPromises();
+
+    expect(parent.metadata.fully_played).toBe(true);
+  });
+
   it("shows one error toast when the refresh fails", async () => {
     getAudiobookCollection.mockReset().mockRejectedValue(new Error("server"));
     const items = [collection("a")];

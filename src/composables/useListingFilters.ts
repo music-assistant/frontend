@@ -2,9 +2,10 @@ import { computed, type Ref } from "vue";
 import { useI18n } from "vue-i18n";
 
 import type { LoadDataParams } from "@/composables/useItemsListing";
-import type {
-  ListingFilter,
-  ListingFilterOption,
+import {
+  collapseLabelKey,
+  type ListingFilter,
+  type ListingFilterOption,
 } from "@/helpers/listing_filters";
 import { EyeOff, Files, Heart, LibraryBig, MicVocal } from "@lucide/vue";
 
@@ -40,6 +41,7 @@ const hideEmptyFor = (shown: string) => {
 
 /** Which filters the listing offers. */
 interface ListingFilterFlags {
+  itemtype?: string;
   showFavoritesOnlyFilter?: boolean;
   showAlbumArtistsOnlyFilter?: boolean;
   showLibraryOnlyFilter?: boolean;
@@ -140,7 +142,7 @@ export function useListingFilters(
       filters.push({
         kind: "toggle",
         id: "collapse_collections",
-        label: t("listing_filters.collapse_collections"),
+        label: t(collapseLabelKey(flags.itemtype)),
         icon: Files,
         active: !!params.collapseCollections,
         toggle: actions.toggleCollapseCollections,

@@ -1506,7 +1506,8 @@ export const getContextMenuItems = async function (
     parentItem &&
     parentItem.provider == "library" &&
     parentItem.item_id != resolvedItem.item_id &&
-    parentItem.media_type == resolvedItem.media_type
+    parentItem.media_type == resolvedItem.media_type &&
+    resolvedItem.media_type !== MediaType.COLLECTION
   ) {
     const mapping: Pick<
       ProviderMapping,

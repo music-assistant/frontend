@@ -340,7 +340,7 @@ describe("Sendspin Sync page", () => {
   });
 });
 
-describe("audiobook artist routes", () => {
+describe("library details routes", () => {
   it.each([
     ["/audiobooks/authors/deezer/author_1", "audiobookartist"],
     ["/audiobooks/narrators/deezer/narrator_1", "audiobookartist"],
@@ -350,6 +350,7 @@ describe("audiobook artist routes", () => {
     ],
     ["/audiobooks/deezer/book_1", "audiobook"],
     ["/audiobooks/deezer/collection/series_1", "collection"],
+    ["/playlists/library/collection/folder_1", "playlistfolder"],
     // an old bookmark of an author page still opens the artist route
     ["/artists/deezer/author_1", "artist"],
   ])("resolves %s to %s", (path, name) => {

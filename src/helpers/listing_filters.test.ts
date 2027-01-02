@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import {
   activeFilterCount,
   clearedFilters,
+  collapseLabelKey,
   listingItemCount,
   type ListingChoiceFilter,
   type ListingMultiFilter,
@@ -167,5 +168,14 @@ describe("clearedFilters", () => {
       params: {},
       prefs: {},
     });
+  });
+});
+
+describe("collapseLabelKey", () => {
+  it.each([
+    ["playlists", "listing_filters.collapse_folders"],
+    ["audiobooks", "listing_filters.collapse_series"],
+  ])("names the filter of the %s listing", (itemtype, key) => {
+    expect(collapseLabelKey(itemtype)).toBe(key);
   });
 });

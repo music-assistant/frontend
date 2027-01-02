@@ -109,6 +109,7 @@ describe("backFromMediaDetails", () => {
     ["collection", "audiobooks"],
     ["genre", "genres"],
     ["playlist", "playlists"],
+    ["playlistfolder", "playlists"],
     ["podcast", "podcasts"],
     ["podcast_episode", "podcasts"],
     ["radio", "radios"],

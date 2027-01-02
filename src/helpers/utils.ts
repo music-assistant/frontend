@@ -1,3 +1,4 @@
+import { flattenCollection } from "@/helpers/collection";
 import { api } from "@/plugins/api";
 import {
   Artist,
@@ -213,13 +214,13 @@ export const getAuthorsNarratorsArray = function (
 };
 
 export const getAudiobookCollectionArtists = function (
-  collection: MediaCollection<Audiobook>,
+  collection: MediaCollection<Audiobook | MediaCollection<Audiobook>>,
   selector: (book: Audiobook) => (string | Artist)[],
 ): (string | Artist)[] {
   // one entry per name, where a linkable artist wins over a plain name
   const people = new Map<string, string | Artist>();
 
-  collection.items.forEach((book) => {
+  flattenCollection(collection).forEach((book) => {
     selector(book).forEach((person) => {
       const name = typeof person === "string" ? person : person.name;
       if (typeof people.get(name) !== "object") people.set(name, person);

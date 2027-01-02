@@ -170,3 +170,9 @@ export function clearedFilters(offered: ReadonlySet<string>) {
     prefs: prefs as Partial<ItemsListingPreferences>,
   };
 }
+
+/** The translation key of the filter that lists a series or folder as one item. */
+export const collapseLabelKey = (itemtype?: string): string =>
+  itemtype === "playlists"
+    ? "listing_filters.collapse_folders"
+    : "listing_filters.collapse_series";

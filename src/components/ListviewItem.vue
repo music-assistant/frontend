@@ -231,7 +231,7 @@
           <span class="sr-only">{{ episodeNumber.label }}</span>
         </div>
         <div v-else-if="item.media_type == MediaType.COLLECTION">
-          {{ $t("collection") }}
+          {{ $t(collectionLabelKey(item)) }}
         </div>
         <!-- live source: the player it belongs to, or its provider -->
         <div v-else-if="liveSourceSubtitle" class="ma-line-clamp-1">
@@ -292,19 +292,24 @@
         {{ formatDuration(item.duration) }}
       </span>
 
-      <!-- provider icon -->
+      <!-- provider icon: tells folders of the same name apart, also on a phone -->
       <provider-icon
-        v-if="getBreakpointValue('bp2') && showProvider"
+        v-if="
+          showProvider && (getBreakpointValue('bp2') || isPlaylistFolder(item))
+        "
         :domain="getListItemProviderIconDomain(item)"
         :size="24"
         class="mx-[10px]"
       />
 
       <!-- fully played or in progress icon -->
-      <!-- only used for podcast-episodes, audiobooks and collections; the slot
+      <!-- only used for podcast-episodes, audiobooks and series; the slot
       stays when unplayed so the durations line up across rows -->
       <span
-        v-if="'fully_played' in item || item.media_type == MediaType.COLLECTION"
+        v-if="
+          'fully_played' in item ||
+          (item.media_type == MediaType.COLLECTION && !isPlaylistFolder(item))
+        "
         class="listitem-played-state"
         :role="playedStateLabel ? 'img' : undefined"
         :title="playedStateLabel"
@@ -318,14 +323,14 @@
       <div
         v-if="
           getBreakpointValue('bp3') &&
-          canHoldFavorite(item) &&
           showFavorite &&
           canEditLibrary &&
-          item.media_type != MediaType.COLLECTION
+          (item.media_type == MediaType.COLLECTION || canHoldFavorite(item))
         "
-        class="favorite-button-wrapper flex items-center"
+        class="favorite-button-wrapper flex min-w-6 items-center"
       >
-        <FavouriteButton :item="item" />
+        <!-- a collection leaves it empty, to line up with the rows around it -->
+        <FavouriteButton v-if="canHoldFavorite(item)" :item="item" />
       </div>
 
       <!-- touch devices: play button on the right, just left of the ⋮ menu, so
@@ -436,6 +441,7 @@ import { iconHiRes } from "./QualityDetailsBtn.vue";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Spinner } from "@/components/ui/spinner";
 import ListviewItemTitle from "./ListviewItemTitle.vue";
+import { collectionLabelKey, isPlaylistFolder } from "@/helpers/collection";
 import MediaCollectionThumb from "./MediaCollectionThumb.vue";
 
 // properties

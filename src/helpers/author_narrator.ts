@@ -1,3 +1,4 @@
+import { isPlaylistFolder } from "@/helpers/collection";
 import {
   ArtistType,
   MediaType,
@@ -10,6 +11,9 @@ export const AUDIOBOOK_ARTIST_TYPES = [ArtistType.AUTHOR, ArtistType.NARRATOR];
 // the artist pages of authors and narrators, under the audiobooks section
 export const AUDIOBOOK_ARTIST_ROUTE = "audiobookartist";
 export const AUDIOBOOK_ARTIST_LISTING_ROUTE = "audiobookartistlisting";
+
+// a collection of playlists, under the playlists section
+export const PLAYLIST_FOLDER_ROUTE = "playlistfolder";
 
 export type AudiobookArtistRole = "authors" | "narrators";
 
@@ -38,5 +42,6 @@ export function detailRoute(
   const role = audiobookArtistRole(item);
   if (role)
     return { name: AUDIOBOOK_ARTIST_ROUTE, params: { ...params, role } };
+  if (isPlaylistFolder(item)) return { name: PLAYLIST_FOLDER_ROUTE, params };
   return { name: item.media_type, params };
 }

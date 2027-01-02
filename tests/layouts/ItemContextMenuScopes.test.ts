@@ -12,6 +12,7 @@ import {
   type Scope,
 } from "@/plugins/api/interfaces";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { collection } from "../fixtures/collection";
 import { genre } from "../fixtures/genre";
 import { playlist } from "../fixtures/playlist";
 import { podcastEpisode } from "../fixtures/podcastEpisode";
@@ -298,6 +299,15 @@ describe("library management in the item context menu", () => {
 
     expect(offered).not.toContain("update_metadata");
     expect(offered).not.toContain("refresh_item");
+  });
+
+  it("does not offer to map a nested series to the series it is listed in", async () => {
+    hasScope.mockImplementation(scopeChecker(BUILTIN_ROLE_SCOPES.admin));
+    const nested = collection({ item_id: "audiobook___Arc" });
+
+    expect(await offeredLabels([nested], collection())).not.toContain(
+      "map_provider_mapping",
+    );
   });
 });
 

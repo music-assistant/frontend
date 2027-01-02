@@ -14,6 +14,15 @@ interface CollectionRef {
   provider: string;
 }
 
+type CollectionLoader = (
+  ...args: Parameters<typeof api.getAudiobookCollection>
+) => Promise<MediaCollection<MediaItemType>>;
+
+const COLLECTION_LOADERS: Partial<Record<MediaType, CollectionLoader>> = {
+  [MediaType.AUDIOBOOK]: (...args) => api.getAudiobookCollection(...args),
+  [MediaType.PLAYLIST]: (...args) => api.getPlaylistCollection(...args),
+};
+
 export function useCollectionDetails(collection: () => CollectionRef) {
   const itemDetails = ref<MediaCollection<MediaItemType>>();
   useCollectionMetadata(() => (itemDetails.value ? [itemDetails.value] : []));
@@ -31,15 +40,16 @@ export function useCollectionDetails(collection: () => CollectionRef) {
   const loadCollectionItems = async (
     params: LoadDataParams,
   ): Promise<MediaItemType[]> => {
-    if (collectionMediaType.value !== MediaType.AUDIOBOOK) return [];
+    const getCollection = COLLECTION_LOADERS[collectionMediaType.value];
+    if (!getCollection) return [];
     const { itemId, provider } = collection();
     if (!itemDetails.value) {
-      const snapshot = await api.getAudiobookCollection(itemId, undefined, 0);
+      const snapshot = await getCollection(itemId, undefined, 0);
       if (itemId !== collection().itemId || provider !== collection().provider)
         return [];
       itemDetails.value = snapshot;
     }
-    const page = await api.getAudiobookCollection(
+    const page = await getCollection(
       itemId,
       params.search,
       params.limit,
