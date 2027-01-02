@@ -69,6 +69,22 @@ describe("playMedia start_position passthrough", () => {
   });
 });
 
+describe("playMedia pin_source passthrough", () => {
+  it("forwards pin_source only when requested", () => {
+    const spy = vi
+      .spyOn(api, "sendCommand")
+      .mockResolvedValue(undefined as never);
+
+    api.playMedia("tidal--1://album/1", undefined, { pin_source: true });
+    api.playMedia("library://album/1");
+
+    expect(spy.mock.calls.map(([, payload]) => payload?.pin_source)).toEqual([
+      true,
+      undefined,
+    ]);
+  });
+});
+
 describe("playMedia typed sort passthrough", () => {
   it("forwards sort_field and sort_direction", () => {
     const spy = vi

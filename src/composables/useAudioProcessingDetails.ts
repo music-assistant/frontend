@@ -21,6 +21,7 @@ import {
 } from "@/composables/useStreamQuality";
 import {
   areDspFilterEqual,
+  audioChannelCountLabel,
   DSP_STAGE_QUERY_KEY,
   dspFilterIcon,
   dspFilterPosition,
@@ -43,7 +44,6 @@ import {
   type AudioOutputDetails,
   type AudioProcessingChain,
   AudioQuality,
-  ChannelLayout,
   ContentType,
   CrossfadeMode,
   type DSPConfig,
@@ -1341,21 +1341,6 @@ function audioFormatCodec(format: AudioFormat): string {
   return format.codec_type && format.codec_type !== ContentType.UNKNOWN
     ? format.codec_type
     : format.content_type;
-}
-
-function audioChannelCountLabel(
-  channels: number,
-  translate: Translate,
-): string {
-  if (channels === 1) {
-    return translate("streamdetails.audio_processing.mono");
-  }
-  if (channels === 2) {
-    return translate("streamdetails.audio_processing.stereo");
-  }
-  if (channels === 6) return ChannelLayout.LAYOUT_5_1;
-  if (channels === 8) return ChannelLayout.LAYOUT_7_1;
-  return translate("streamdetails.audio_processing.channel_count", [channels]);
 }
 
 function audioFormatDetails(

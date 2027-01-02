@@ -17,6 +17,7 @@ import {
   Waves,
 } from "@lucide/vue";
 import {
+  ChannelLayout,
   ContentType,
   DSPFilterType,
   HighLowPassMode,
@@ -429,4 +430,20 @@ export function formatNumber(
   return new Intl.NumberFormat(locale.replaceAll("_", "-"), {
     maximumFractionDigits,
   }).format(value);
+}
+
+/** The name of a channel count: mono, stereo, a surround layout such as "5.1", or the number. */
+export function audioChannelCountLabel(
+  channels: number,
+  translate: (key: string, values?: (string | number)[]) => string,
+): string {
+  if (channels === 1) {
+    return translate("streamdetails.audio_processing.mono");
+  }
+  if (channels === 2) {
+    return translate("streamdetails.audio_processing.stereo");
+  }
+  if (channels === 6) return ChannelLayout.LAYOUT_5_1;
+  if (channels === 8) return ChannelLayout.LAYOUT_7_1;
+  return translate("streamdetails.audio_processing.channel_count", [channels]);
 }

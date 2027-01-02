@@ -1598,7 +1598,7 @@
         "show_context_menu": "Show context menu",
         "show_full_path": "Show the full path",
         "search_filter_active": "Search is currently filtering results",
-        "play_sample": "Play sample",
+        "play_this_version": "Play this version",
         "album_type": "Album type",
         "loading": "The server is processing a request or syncing music.",
         "primary_image": "This is the primary image for this image type",
