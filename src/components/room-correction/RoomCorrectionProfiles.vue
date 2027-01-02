@@ -109,8 +109,17 @@
               {{ $t("room_correction.profiles.time_note") }}
             </p>
           </CardContent>
+          <CardFooter
+            class="border-t px-5 py-3 text-sm text-muted-foreground max-sm:px-4 [.border-t]:pt-3"
+          >
+            {{ $t("room_correction.profiles.phone_hint") }}
+          </CardFooter>
         </template>
-        <RcAppHandover v-else-if="!running" />
+        <RcAppHandover v-else-if="!running" :player-id="playerId">
+          <p class="text-sm text-muted-foreground">
+            {{ $t("room_correction.profiles.time_note") }}
+          </p>
+        </RcAppHandover>
         <CardContent
           v-else
           class="px-5 pb-5 text-sm text-muted-foreground max-sm:px-4 max-sm:pb-4"
@@ -158,7 +167,13 @@ import { computed, ref } from "vue";
 import { Armchair, AudioLines, RefreshCw, TriangleAlert } from "@lucide/vue";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import {
   Dialog,
   DialogContent,

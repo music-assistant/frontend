@@ -29,7 +29,7 @@ function mountStep(
     },
     global: {
       plugins: [i18n],
-      stubs: { RcCalibration: true },
+      stubs: { RcPhoneHandover: true, RcCalibration: true },
     },
   });
   const finish = () =>
@@ -47,6 +47,14 @@ describe("RcMicStep", () => {
     await finish()!.trigger("click");
 
     expect(wrapper.emitted("finish")).toHaveLength(1);
+  });
+
+  it("hands the running session to the phone", () => {
+    const { wrapper } = mountStep(false);
+
+    expect(
+      wrapper.findComponent({ name: "RcPhoneHandover" }).props("sessionId"),
+    ).toBe(roomCorrectionSession().session_id);
   });
 
   it("offers no calibration change once a spot is kept", () => {

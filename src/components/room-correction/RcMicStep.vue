@@ -14,13 +14,35 @@
         {{ $t("room_correction.mic.lost") }}
       </AlertDescription>
     </Alert>
-    <RcComputerCapture
-      v-if="inputs"
-      :inputs="inputs"
-      :starting="starting"
-      @start="(deviceId, channel) => emit('useComputer', deviceId, channel)"
-      @refresh="emit('refreshInputs')"
-    />
+    <div class="grid gap-3 md:grid-cols-2">
+      <RcComputerCapture
+        v-if="inputs"
+        :inputs="inputs"
+        :starting="starting"
+        @start="(deviceId, channel) => emit('useComputer', deviceId, channel)"
+        @refresh="emit('refreshInputs')"
+      />
+      <section class="grid content-start gap-4 rounded-lg border p-4">
+        <div class="flex items-start gap-3">
+          <span
+            class="grid size-9 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary"
+          >
+            <Smartphone class="size-5" />
+          </span>
+          <div class="grid gap-1">
+            <h3 class="font-medium">{{ $t("room_correction.mic.phone") }}</h3>
+            <p class="text-sm text-muted-foreground">
+              {{ $t("room_correction.mic.phone_description") }}
+            </p>
+          </div>
+        </div>
+        <RcPhoneHandover
+          :session-id="session.session_id"
+          class="justify-self-center"
+        />
+        <RcAppVersionHint />
+      </section>
+    </div>
     <RcCalibration
       v-if="takesCalibration(session)"
       :session="session"
@@ -57,7 +79,7 @@
 
 <script setup lang="ts">
 import { computed } from "vue";
-import { Info, TriangleAlert } from "@lucide/vue";
+import { Info, Smartphone, TriangleAlert } from "@lucide/vue";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
@@ -66,8 +88,10 @@ import type { SessionRun } from "@/composables/room-correction/useRoomCorrection
 import { takesCalibration } from "@/helpers/room_correction_measuring";
 import type { AudioInput } from "@/plugins/companion";
 import RcActions from "./RcActions.vue";
+import RcAppVersionHint from "./RcAppVersionHint.vue";
 import RcCalibration from "./RcCalibration.vue";
 import RcComputerCapture from "./RcComputerCapture.vue";
+import RcPhoneHandover from "./RcPhoneHandover.vue";
 
 const props = defineProps<{
   session: RoomCorrectionSession;
