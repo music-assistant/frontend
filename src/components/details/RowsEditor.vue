@@ -125,12 +125,10 @@
                 </DropdownMenuContent>
               </DropdownMenu>
 
-              <!-- bg-muted, because Vuetify's .bg-secondary forces its own text
-                 colour over text-muted-foreground -->
               <Badge
                 v-if="!isPhone && row.hidden"
                 variant="secondary"
-                class="rows-editor__badge bg-muted text-muted-foreground"
+                class="rows-editor__badge text-muted-foreground"
               >
                 {{ $t("row_hidden") }}
               </Badge>

@@ -163,6 +163,8 @@ export interface PlayMediaOptions {
   start_position?: number;
   /** Set playback order for immediate-play options; omit to let the server decide. */
   shuffle?: boolean;
+  /** Play exactly the copy a provider uri names; other copies only step in when it can not play. */
+  pin_source?: boolean;
   /** Keep the global error toast quiet for a caller that reports the failure itself. */
   suppressGlobalError?: CommandOptions["suppressGlobalError"];
 }
@@ -666,16 +668,6 @@ export class MusicAssistantApi {
       offset,
       sort_field,
       sort_direction,
-    });
-  }
-
-  public getTrackPreviewUrl(
-    provider_instance_id_or_domain: string,
-    item_id: string,
-  ): Promise<string> {
-    return this.sendCommand("music/tracks/preview", {
-      provider_instance_id_or_domain,
-      item_id,
     });
   }
 
@@ -2244,8 +2236,15 @@ export class MusicAssistantApi {
     period: StatisticsPeriod = "week",
     limit = 50,
     users?: StatisticsUsers,
+    latest_first = false,
   ): Promise<StatisticsTopItemResult[]> {
-    return this.statisticsApi.getTopItems(media_type, period, limit, users);
+    return this.statisticsApi.getTopItems(
+      media_type,
+      period,
+      limit,
+      users,
+      latest_first,
+    );
   }
 
   public async getPlaysOverTime(
@@ -3151,6 +3150,7 @@ export class MusicAssistantApi {
       sort_direction: options.sort_direction,
       shuffle: options.shuffle,
       start_position: options.start_position,
+      pin_source: options.pin_source,
     };
     return options.suppressGlobalError === undefined
       ? this.sendCommand("player_queues/play_media", payload)

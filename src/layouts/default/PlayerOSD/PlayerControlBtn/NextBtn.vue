@@ -3,7 +3,7 @@
   <TransportBtn
     v-bind="$attrs"
     :icon-size="size"
-    :disabled="!player || !canNext || isLoading"
+    :disabled="!player || !canNext"
     :label="nextChapter ? $t('next_chapter') : $t('next_track')"
     @click="
       nextChapter
@@ -69,12 +69,5 @@ const canNext = computed(() => {
   }
   // Fall back to queue or player capabilities
   return queueHasNext.value || playerHasNext.value;
-});
-
-const isLoading = computed(() => {
-  if (!compProps.player) return false;
-  return (
-    compProps.playerQueue?.extra_attributes?.play_action_in_progress === true
-  );
 });
 </script>

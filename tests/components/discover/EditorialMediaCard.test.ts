@@ -5,8 +5,11 @@
  * falls back to when its cover art can not be loaded, the played state of
  * an episode, and the player a live source belongs to.
  */
+import ArtworkSpinner from "@/components/ArtworkSpinner.vue";
 import EditorialMediaCard from "@/components/discover/EditorialMediaCard.vue";
 import ArtistIcon from "@/components/icons/ArtistIcon.vue";
+import { useResolvingItems } from "@/composables/useResolvingItems";
+import { useStartingItems } from "@/composables/useStartingItems";
 import {
   ImageType,
   type Album,
@@ -16,6 +19,7 @@ import { Disc3, Podcast } from "@lucide/vue";
 import { api } from "@/plugins/api";
 import { mount } from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { nextTick } from "vue";
 import { album } from "../../fixtures/album";
 import { artist } from "../../fixtures/artist";
 import { audioSource } from "../../fixtures/audioSource";
@@ -99,6 +103,8 @@ function mountCard(
     },
   });
 }
+
+afterEach(() => vi.unstubAllGlobals());
 
 describe("EditorialMediaCard", () => {
   it("mutes a release that is not in the library instead of greying it out", () => {
@@ -186,6 +192,48 @@ describe("EditorialMediaCard", () => {
 
     expect(wrapper.classes()).toContain("ed-card--not-in-library");
     expect(wrapper.find(".ed-card__play").exists()).toBe(true);
+  });
+
+  it.each([
+    { where: "play button", touch: false, slot: ".ed-card__play--starting" },
+    { where: "cover of a touch screen", touch: true, slot: ".ed-card__art" },
+  ])(
+    "shows the progress of an item that is starting on the $where",
+    async ({ touch, slot }) => {
+      vi.stubGlobal("matchMedia", (query: string) => ({
+        matches: touch && query === "(hover: none)",
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+      }));
+      const wrapper = mountCard(withCover());
+      await nextTick();
+      const done = useStartingItems().markStarting([withCover().uri]);
+      await nextTick();
+      expect(wrapper.attributes("aria-busy")).toBe("true");
+      expect(wrapper.find(`${slot} .animate-spin`).exists()).toBe(true);
+      expect(wrapper.findComponent(ArtworkSpinner).exists()).toBe(touch);
+
+      done();
+      await nextTick();
+      expect(wrapper.find(".animate-spin").exists()).toBe(false);
+    },
+  );
+
+  it("shows the progress of an item that is opening on its cover", async () => {
+    const wrapper = mountCard(withCover());
+    const opened = Promise.withResolvers<void>();
+    const opening = useResolvingItems().markResolving(
+      withCover().uri,
+      opened.promise,
+    );
+    await nextTick();
+    expect(wrapper.findComponent(ArtworkSpinner).exists()).toBe(true);
+    expect(wrapper.find(".ed-card__play").exists()).toBe(false);
+
+    opened.resolve();
+    await opening;
+    await nextTick();
+    expect(wrapper.findComponent(ArtworkSpinner).exists()).toBe(false);
   });
 
   // a metadata refresh replaces the item under the same uri

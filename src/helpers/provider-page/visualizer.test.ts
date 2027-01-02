@@ -271,6 +271,98 @@ describe("watchPageVisualizer", () => {
     expect(transferred[2][0].byteLength).toBe(256);
   });
 
+  describe("what is known of the track", () => {
+    // for a track that started this many milliseconds ago
+    const track = (startedAgo: number, payload: object = {}) => {
+      const start = (performance.now() + CLOCK_OFFSET - startedAgo) * 1000;
+      socket().receive({
+        type: "track",
+        payload: { start_us: Math.round(start), ...payload },
+      });
+    };
+    const positions = () =>
+      frames.flatMap((frame) =>
+        frame.type === "track" ? [frame.position] : [],
+      );
+
+    it("comes with the position the player is at when the page gets it", () => {
+      watchVisualizer({ types: ["track"] });
+      join();
+      track(5000, {
+        duration: 215.3,
+        bpm: 128,
+        beats_per_bar: 4,
+        key: "F#",
+        mode: "minor",
+        energy: [0, 51, 255],
+        bass: [0, 0, 51],
+        vocals: null,
+      });
+      hide(2000);
+      draw(10);
+
+      expect(frames).toEqual([
+        {
+          type: "track",
+          position: expect.closeTo(7.01, 2),
+          duration: 215.3,
+          bpm: 128,
+          beatsPerBar: 4,
+          key: "F#",
+          mode: "minor",
+          energy: Float32Array.of(0, 0.2, 1),
+          bass: Float32Array.of(0, 0, 0.2),
+          vocals: null,
+        },
+      ]);
+      expect(transferred[0].map((buffer) => buffer.byteLength)).toEqual([
+        12, 12,
+      ]);
+    });
+
+    it("has no position for a live stream", () => {
+      watchVisualizer({ types: ["track"] });
+      join();
+      track(0, { start_us: null });
+      draw(10);
+
+      expect(positions()).toEqual([null]);
+    });
+
+    it("waits for the clock of the server, and then only the latest counts", () => {
+      watchVisualizer({ types: ["track"] });
+      draw(10);
+      socket().play();
+      track(5000);
+      draw(100);
+      track(9000);
+      expect(frames).toEqual([]);
+      draw(200);
+
+      expect(positions()).toEqual([expect.closeTo(9.15, 1)]);
+    });
+
+    it("does not come any more once its timeline ended", () => {
+      watchVisualizer({ types: ["track"] });
+      join();
+      track(5000);
+      socket().receive({ type: "stream/end" });
+      draw(100);
+
+      expect(kinds()).toEqual(["stopped"]);
+    });
+
+    it("does not come from the last player once another is selected", async () => {
+      watchVisualizer({ types: ["track"] });
+      join();
+      track(5000);
+      await select("attic");
+      draw(300);
+
+      expect(kinds()).toEqual(["stopped"]);
+    });
+  });
+
   describe("the player", () => {
     it("is the one selected in the app, also when that changes", async () => {
       watchVisualizer();

@@ -215,6 +215,7 @@ export function useProgressiveSearch(options: ProgressiveSearchOptions) {
           limit: limits.single,
           offset: 0,
           sort_field: SortField.NAME,
+          hide_empty: true,
         });
         if (searchId !== currentSearchId) return;
         providerResults.value[LIBRARY_SEARCH_TARGET] = {
@@ -242,6 +243,7 @@ export function useProgressiveSearch(options: ProgressiveSearchOptions) {
           limit: limits.multi,
           offset: 0,
           sort_field: SortField.NAME,
+          hide_empty: true,
         })
         .then((genres) => {
           if (searchId === currentSearchId)

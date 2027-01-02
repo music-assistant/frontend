@@ -1,11 +1,9 @@
 <template>
-  <!-- border-[1px] and bg-card rather than the outline's border and
-       bg-background, whose Vuetify namesakes colour over the red -->
   <Button
     v-if="reconfigure"
     size="sm"
     variant="outline"
-    class="border-[1px] border-destructive/35 bg-card text-destructive hover:bg-destructive/10 hover:text-destructive dark:border-destructive/50 dark:hover:bg-destructive/20"
+    class="border-destructive/35 bg-card text-destructive hover:bg-destructive/10 hover:text-destructive dark:border-destructive/50 dark:hover:bg-destructive/20"
     data-testid="provider-action"
     @click.stop="emit('reconfigure')"
   >

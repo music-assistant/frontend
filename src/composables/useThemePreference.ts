@@ -3,19 +3,14 @@ import { store } from "@/plugins/store";
 import { setStatusBarThemeColor } from "./useStatusBarColor";
 import { useColorMode } from "@vueuse/core";
 import { computed, readonly, ref } from "vue";
-import { useTheme } from "vuetify";
 
 const THEME_STORAGE_KEY = "frontend.settings.theme";
 const GUEST_THEME_STORAGE_KEY = "frontend.settings.guest_theme";
 
-// While the preference is "auto", the OS scheme can change during the session
-// (e.g. macOS switching appearance at sunset). The tailwind side (useColorMode)
-// follows that on its own, but Vuetify resolves the theme once at apply time —
-// so keep a single module-level listener that re-applies the Vuetify theme.
-let systemSchemeQuery: MediaQueryList | undefined;
-let systemSchemeListener: (() => void) | undefined;
+// shared, so the app and the guest page never hold different choices
+const themePreference = ref<ThemePreference>("auto");
 
-// starts dark like Vuetify's default theme, until a preference is applied
+// starts dark, until a preference is applied
 const currentTheme = ref<"light" | "dark">("dark");
 export const isDark = computed(() => currentTheme.value === "dark");
 
@@ -39,21 +34,28 @@ export function getThemePreference(): ThemePreference {
 }
 
 export function useThemePreference() {
-  const theme = useTheme();
-  const initialThemePreference = getThemePreference();
-  const colorMode = useColorMode({
-    initialValue: initialThemePreference,
-    storageKey: null,
+  applyThemePreference();
+  useColorMode<"light" | "dark">({
+    storageRef: themePreference,
+    onChanged(theme, setPageTheme) {
+      setPageTheme(theme);
+      currentTheme.value = theme;
+      // read after the switch, as each theme has its own background
+      setStatusBarThemeColor(
+        getComputedStyle(document.documentElement).getPropertyValue(
+          "--background",
+        ),
+      );
+    },
   });
-  const themePreference = ref(initialThemePreference);
 
   function applyThemePreference(): void {
-    applyTheme(getThemePreference());
+    themePreference.value = getThemePreference();
   }
 
   function setGuestThemePreference(preference: ThemePreference): void {
     localStorage.setItem(GUEST_THEME_STORAGE_KEY, preference);
-    applyTheme(preference);
+    themePreference.value = preference;
   }
 
   return {
@@ -61,41 +63,4 @@ export function useThemePreference() {
     applyThemePreference,
     setGuestThemePreference,
   };
-
-  function applyTheme(preference: ThemePreference): void {
-    const resolvedTheme =
-      preference === "dark" ||
-      (preference === "auto" &&
-        typeof window.matchMedia === "function" &&
-        window.matchMedia("(prefers-color-scheme: dark)").matches)
-        ? "dark"
-        : "light";
-
-    themePreference.value = preference;
-    applyResolvedTheme(resolvedTheme);
-    colorMode.value = preference === "auto" ? "auto" : resolvedTheme;
-    syncVuetifyToSystemScheme(preference);
-  }
-
-  function applyResolvedTheme(value: "light" | "dark"): void {
-    currentTheme.value = value;
-    theme.change(value);
-    setStatusBarThemeColor(theme.themes.value[value].colors.background);
-  }
-
-  function syncVuetifyToSystemScheme(preference: ThemePreference): void {
-    if (preference === "auto") {
-      if (!systemSchemeListener && typeof window.matchMedia === "function") {
-        systemSchemeQuery = window.matchMedia("(prefers-color-scheme: dark)");
-        systemSchemeListener = () => {
-          applyResolvedTheme(systemSchemeQuery!.matches ? "dark" : "light");
-        };
-        systemSchemeQuery.addEventListener("change", systemSchemeListener);
-      }
-    } else if (systemSchemeQuery && systemSchemeListener) {
-      systemSchemeQuery.removeEventListener("change", systemSchemeListener);
-      systemSchemeQuery = undefined;
-      systemSchemeListener = undefined;
-    }
-  }
 }

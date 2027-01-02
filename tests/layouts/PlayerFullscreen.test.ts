@@ -586,7 +586,6 @@ describe("PlayerFullscreen lyrics clock", () => {
     wrapper = shallowMount(PlayerFullscreen, {
       props: { colorPalette: EMPTY_COLOR_PALETTE },
       global: {
-        mocks: { $vuetify: { display: { height: 900, mdAndUp: true } } },
         stubs: {
           PlayerFullscreenPanel: { template: "<div><slot /></div>" },
         },
@@ -640,7 +639,6 @@ describe("PlayerFullscreen lyrics lookup", () => {
     wrapper = shallowMount(PlayerFullscreen, {
       props: { colorPalette: EMPTY_COLOR_PALETTE },
       global: {
-        mocks: { $vuetify: { display: { height: 900, mdAndUp: true } } },
         stubs: {
           PlayerFullscreenPanel: { template: "<div><slot /></div>" },
         },
@@ -683,7 +681,6 @@ describe("PlayerFullscreen lyrics lookup", () => {
       wrapper = shallowMount(PlayerFullscreen, {
         props: { colorPalette: EMPTY_COLOR_PALETTE },
         global: {
-          mocks: { $vuetify: { display: { height: 900, mdAndUp: true } } },
           stubs: {
             PlayerFullscreenPanel: { template: "<div><slot /></div>" },
           },
@@ -732,7 +729,6 @@ describe("PlayerFullscreen lyrics lookup", () => {
     wrapper = shallowMount(PlayerFullscreen, {
       props: { colorPalette: EMPTY_COLOR_PALETTE },
       global: {
-        mocks: { $vuetify: { display: { height: 900, mdAndUp: true } } },
         stubs: {
           PlayerFullscreenPanel: { template: "<div><slot /></div>" },
         },
@@ -791,7 +787,6 @@ describe("PlayerFullscreen word clock", () => {
     wrapper = shallowMount(PlayerFullscreen, {
       props: { colorPalette: EMPTY_COLOR_PALETTE },
       global: {
-        mocks: { $vuetify: { display: { height: 900, mdAndUp: true } } },
         stubs: {
           PlayerFullscreenPanel: { template: "<div><slot /></div>" },
         },
@@ -1129,7 +1124,7 @@ describe("PlayerFullscreen overflow menu", () => {
     expect(labels.includes("change_playback_speed")).toBe(testCase.offered);
   });
 
-  it("renders the overflow action icons without Vuetify", async () => {
+  it("renders the overflow action icons without the icon font", async () => {
     const items = await openOverflowMenu(MediaType.AUDIOBOOK);
     const icons = items.filter((item) => item.icon);
     const rendered = mount({

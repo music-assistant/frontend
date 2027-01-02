@@ -3,7 +3,7 @@
     <li
       v-for="(entry, index) in entries"
       :key="entry.item.uri"
-      class="flex min-h-[58px] items-center gap-3 border-[0px] border-t-[1px] border-solid border-white/12 py-1.5 sm:min-h-[60px]"
+      class="flex min-h-[58px] items-center gap-3 border-0 border-t border-solid border-white/12 py-1.5 sm:min-h-[60px]"
     >
       <span class="w-3.5 shrink-0 text-sm text-white/80 tabular-nums">
         {{ FIRST_RANK + index }}

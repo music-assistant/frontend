@@ -27,7 +27,6 @@
           :item="entry.item"
           :is-available="itemIsAvailable(entry.item)"
           :disabled="!connected"
-          :disable-play-button="playActionInProgress"
           :context-menu-options="
             inOwnStatistics ? { inOwnStatistics: true } : undefined
           "
@@ -73,7 +72,7 @@ const props = withDefaults(
 );
 
 const locale = useCanonicalLocale();
-const { connected, playActionInProgress } = useMediaPlayState();
+const { connected } = useMediaPlayState();
 const shownTracks = computed(() => props.tracks.slice(0, props.limit));
 
 const playsLabel = (count: number): string =>

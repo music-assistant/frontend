@@ -1,4 +1,5 @@
 import DetailHeroPlayButton from "@/components/details/DetailHeroPlayButton.vue";
+import { useStartingItems } from "@/composables/useStartingItems";
 import {
   SortDirection,
   SortField,
@@ -7,6 +8,8 @@ import {
 } from "@/plugins/api/interfaces";
 import { flushPromises, mount } from "@vue/test-utils";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { nextTick } from "vue";
+import { album } from "../../fixtures/album";
 
 const { apiMock, storeMock, mockHandlePlayBtnClick } = vi.hoisted(() => ({
   apiMock: {
@@ -34,7 +37,7 @@ vi.mock("@/plugins/i18n", () => ({
 }));
 
 const MenuButtonStub = {
-  props: { text: String, label: String, truncate: Boolean },
+  props: { text: String, label: String, truncate: Boolean, loading: Boolean },
   template:
     '<button :label="label" :data-truncate="String(truncate)" @click="$emit(\'click\')">{{ text }}</button>',
 };
@@ -97,6 +100,25 @@ describe("DetailHeroPlayButton", () => {
     storeMock.activePlayer = player();
 
     expect(visible(mountButton()).text()).toBe("play_on_this_device");
+  });
+
+  it("shows progress only while its own item is starting", async () => {
+    const { markStarting } = useStartingItems();
+    const wrapper = mountButton({ item: album({ uri: "library://album/1" }) });
+    const button = wrapper.findAllComponents(MenuButtonStub)[0];
+
+    const otherDone = markStarting(["library://track/1"]);
+    await nextTick();
+    expect(button.props("loading")).toBe(false);
+
+    const done = markStarting(["library://album/1"]);
+    await nextTick();
+    expect(button.props("loading")).toBe(true);
+
+    done();
+    otherDone();
+    await nextTick();
+    expect(button.props("loading")).toBe(false);
   });
 
   it("passes its tracks sort as typed fields to the play handler", async () => {

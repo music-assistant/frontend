@@ -1,8 +1,6 @@
 import Toolbar from "@/components/Toolbar.vue";
 import { mount } from "@vue/test-utils";
 import { describe, expect, it, vi } from "vitest";
-import { createVuetify } from "vuetify";
-import * as components from "vuetify/components";
 
 vi.mock("@/plugins/breakpoint", () => ({ getBreakpointValue: () => false }));
 vi.mock("@/plugins/eventbus", () => ({ eventbus: { emit: vi.fn() } }));
@@ -30,7 +28,6 @@ describe("the overflow menu of the toolbar", () => {
         ],
       },
       global: {
-        plugins: [createVuetify({ components })],
         mocks: { $t: (key: string) => key },
         stubs: {
           DropdownMenu: passthroughStub,

@@ -4,7 +4,7 @@
     v-hold="onHold"
     tabindex="0"
     class="list-item-main min-h-10 cursor-pointer flex-nowrap gap-0 rounded border-0 p-[7px] pe-0 hover:bg-foreground/[0.04]"
-    :aria-busy="resolving || undefined"
+    :aria-busy="busy || undefined"
     :class="{
       unavailable: !isAvailable && !notInLibrary,
       'not-in-library': unmatched,
@@ -38,7 +38,13 @@
       <!-- ===== TOUCH (phone/tablet): number / art stay on the left; play moves to the right (see #append) ===== -->
       <template v-if="isTouch">
         <div
-          v-if="
+          v-if="albumTrackView && startingWithoutButton"
+          class="track-number"
+        >
+          <Spinner class="size-5" />
+        </div>
+        <div
+          v-else-if="
             albumTrackView &&
             showTrackNumber &&
             'track_number' in item &&
@@ -68,7 +74,7 @@
             />
           </div>
           <ArtworkSpinner
-            v-if="resolving"
+            v-if="opening || startingWithoutButton"
             class="rounded"
             spinner-class="size-5"
           />
@@ -85,7 +91,7 @@
         <div
           v-if="albumTrackView"
           class="track-number-play"
-          :class="{ 'is-playable': showPlay }"
+          :class="{ 'is-playable': showPlay, 'is-starting': starting }"
           @click="onPlayAreaClick"
         >
           <div
@@ -97,7 +103,9 @@
             {{ item.track_number }}
           </div>
           <span v-if="showPlay" class="listitem-play-blue">
+            <Spinner v-if="starting" class="size-5" />
             <Play
+              v-else
               :size="16"
               fill="currentColor"
               :stroke-width="0"
@@ -110,7 +118,7 @@
           <!-- clips the hover blur to the artwork -->
           <div
             class="media-thumb listitem-media-thumb overflow-hidden rounded"
-            :class="{ 'is-playable': showPlay }"
+            :class="{ 'is-playable': showPlay, 'is-starting': starting }"
             @click="onPlayAreaClick"
           >
             <div
@@ -131,12 +139,14 @@
               />
             </div>
             <ArtworkSpinner
-              v-if="resolving"
+              v-if="opening"
               class="rounded"
               spinner-class="size-5"
             />
-            <span v-if="showPlay" class="listitem-play-blue">
+            <span v-if="showPlay && !opening" class="listitem-play-blue">
+              <Spinner v-if="starting" class="size-5" />
               <Play
+                v-else
                 :size="16"
                 fill="currentColor"
                 :stroke-width="0"
@@ -325,12 +335,15 @@
         variant="ghost"
         size="icon-lg"
         class="listitem-mobile-play rounded-full"
+        :class="{ 'opacity-50': opening }"
         :aria-label="playButtonLabel"
-        :disabled="disablePlayButton"
+        :aria-disabled="busy || undefined"
         @click.stop="onPlayClick"
       >
         <span class="listitem-play-blue-mobile">
+          <Spinner v-if="starting" class="size-3.5" />
           <Play
+            v-else
             :size="11"
             fill="currentColor"
             :stroke-width="0"
@@ -371,6 +384,7 @@ import {
 } from "@/composables/useHoldToOpenMenu";
 import { audioSourceSubtitle } from "@/composables/useLiveSources";
 import { useResolvingItems } from "@/composables/useResolvingItems";
+import { useStartingItems } from "@/composables/useStartingItems";
 import { isDark } from "@/composables/useThemePreference";
 import { hasDolbyAtmos } from "@/helpers/dolby_atmos";
 import { canHoldFavorite } from "@/helpers/favorites";
@@ -420,6 +434,7 @@ import ProviderIcon from "./ProviderIcon.vue";
 import { iconHiRes } from "./QualityDetailsBtn.vue";
 
 import { Checkbox } from "@/components/ui/checkbox";
+import { Spinner } from "@/components/ui/spinner";
 import ListviewItemTitle from "./ListviewItemTitle.vue";
 import MediaCollectionThumb from "./MediaCollectionThumb.vue";
 
@@ -440,7 +455,6 @@ export interface Props {
   isPlaying?: boolean;
   showCheckboxes?: boolean;
   showDetails?: boolean;
-  disablePlayButton?: boolean;
   parentItem?: MediaItemType;
   sortBy?: string;
   sortField?: SortField;
@@ -468,7 +482,6 @@ const compProps = withDefaults(defineProps<Props>(), {
   showFavorite: false,
   showDuration: true,
   showCheckboxes: false,
-  disablePlayButton: false,
   isDisabled: false,
   isAvailable: true,
   parentItem: undefined,
@@ -489,7 +502,10 @@ const isMenuItem = computed(
 );
 
 const { isResolving } = useResolvingItems();
-const resolving = computed(() => isResolving(compProps.item.uri));
+const { isStarting } = useStartingItems();
+const opening = computed(() => isResolving(compProps.item.uri));
+const starting = computed(() => isStarting(compProps.item.uri));
+const busy = computed(() => opening.value || starting.value);
 
 const episodeNumber = computed(() =>
   compProps.item.media_type === MediaType.PODCAST_EPISODE
@@ -517,6 +533,10 @@ const showTouchPlay = computed(
     showPlay.value &&
     !compProps.showCheckboxes &&
     !clickPlaysItem(compProps.item),
+);
+// a row that plays when tapped has no play button to show progress on
+const startingWithoutButton = computed(
+  () => starting.value && !showTouchPlay.value,
 );
 
 // favouring an item changes the library
@@ -637,6 +657,7 @@ const onPlayAreaClick = function (evt: PointerEvent) {
 };
 
 const onPlayClick = function (evt: PointerEvent) {
+  if (busy.value) return;
   handlePlayBtnClick(
     compProps.item,
     evt.clientX,
@@ -762,7 +783,8 @@ const onPlayClick = function (evt: PointerEvent) {
     margin-right: 0;
   }
 
-  .list-item-main:hover .track-number-play.is-playable > .track-number {
+  .list-item-main:hover .track-number-play.is-playable > .track-number,
+  .track-number-play.is-playable.is-starting > .track-number {
     opacity: 0;
   }
 
@@ -780,7 +802,8 @@ const onPlayClick = function (evt: PointerEvent) {
     filter: blur(4px) brightness(0.35);
   }
 
-  .list-item-main:hover .listitem-play-blue {
+  .list-item-main:hover .listitem-play-blue,
+  .is-starting > .listitem-play-blue {
     opacity: 1;
   }
 }

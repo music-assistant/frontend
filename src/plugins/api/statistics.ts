@@ -30,11 +30,13 @@ export class StatisticsApi {
     period: StatisticsPeriod = "week",
     limit = 50,
     users: StatisticsUsers = {},
+    latest_first = false,
   ): Promise<StatisticsTopItemResult[]> {
     return this.sendStatisticsCommand("statistics/top_items", {
       media_type,
       period,
       limit,
+      latest_first,
       ...users,
     });
   }

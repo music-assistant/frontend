@@ -12,8 +12,7 @@
         <component :is="icon" class="size-3 shrink-0" aria-hidden="true" />
         <span class="truncate">{{ eyebrow }}</span>
       </div>
-      <!-- scrolls only in a window too short for the slide. Vuetify's own
-           justify-center would beat a responsive override, so each width sets its own -->
+      <!-- scrolls only in a window too short for the slide -->
       <div
         class="flex min-h-0 flex-1 flex-col gap-[26px] overflow-y-auto max-sm:justify-end-safe sm:justify-center-safe sm:gap-[22px]"
       >

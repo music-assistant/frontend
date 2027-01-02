@@ -20,12 +20,11 @@
           class="max-w-full justify-start overflow-x-auto"
           :aria-label="$t('statistics_top_items')"
         >
-          <!-- arbitrary paddings: a Vuetify .px-N would outrank the phone one -->
           <TabsTrigger
             v-for="(_, mediaType) in TABS"
             :key="mediaType"
             :value="mediaType"
-            class="px-[12px] text-[13px] data-[state=inactive]:border-transparent max-md:px-[8px]"
+            class="px-3 text-[13px] data-[state=inactive]:border-transparent max-md:px-2"
           >
             {{ $t(TAB_LABELS[mediaType]) }}
           </TabsTrigger>

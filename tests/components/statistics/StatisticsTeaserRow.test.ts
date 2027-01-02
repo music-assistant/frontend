@@ -20,7 +20,6 @@ const { setUserPreference, statistics, useStatistics, playback } = vi.hoisted(
   () => ({
     playback: {
       connected: { value: true },
-      playActionInProgress: { value: false },
     },
     setUserPreference: vi.fn(),
     statistics: {} as {
@@ -40,14 +39,7 @@ vi.mock("@/composables/useMediaPlayState", () => ({
 vi.mock("@/components/discover/EditorialMediaCard.vue", () => ({
   default: {
     name: "EditorialMediaCard",
-    props: [
-      "item",
-      "isAvailable",
-      "disabled",
-      "disablePlayButton",
-      "round",
-      "contextMenuOptions",
-    ],
+    props: ["item", "isAvailable", "disabled", "round", "contextMenuOptions"],
     template:
       '<div data-testid="media-card">{{ item.name }}<slot name="subtitle" /></div>',
   },
@@ -103,7 +95,6 @@ beforeEach(() => {
   signInWith({});
   api.state.value = ConnectionState.INITIALIZED;
   playback.connected = ref(true);
-  playback.playActionInProgress = ref(false);
 });
 
 afterEach(() => {
@@ -297,7 +288,7 @@ describe("StatisticsTeaserRow", () => {
     );
   });
 
-  it("omits empty individual highlights and disables play during a queue command", async () => {
+  it("omits empty individual highlights", () => {
     statistics.data.value = {
       playsOverTime: [],
       topArtists: [],
@@ -306,14 +297,6 @@ describe("StatisticsTeaserRow", () => {
     };
     const wrapper = mountTeaser();
     expect(wrapper.findAllComponents(EditorialMediaCard)).toHaveLength(1);
-    expect(
-      wrapper.findComponent(EditorialMediaCard).props("disablePlayButton"),
-    ).toBe(false);
-    playback.playActionInProgress.value = true;
-    await flushPromises();
-    expect(
-      wrapper.findComponent(EditorialMediaCard).props("disablePlayButton"),
-    ).toBe(true);
   });
 
   it.each([false, true])(

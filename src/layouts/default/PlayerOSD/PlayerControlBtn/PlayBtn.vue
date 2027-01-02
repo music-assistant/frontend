@@ -9,12 +9,7 @@
     :label="playButtonLabel"
     @click="playPause"
   >
-    <Square
-      v-if="isPlaying && showStop"
-      :size="size"
-      fill="currentColor"
-      stroke-width="0"
-    />
+    <Square v-if="showStop" :size="size" fill="currentColor" stroke-width="0" />
     <Pause v-else-if="isPlaying" :size="size" fill="currentColor" />
     <Play v-else :size="size" fill="currentColor" class="play-icon-centered" />
   </TransportBtn>
@@ -26,7 +21,7 @@
     leave-to-class="opacity-0 [--comet-reveal:0] motion-reduce:[--comet-reveal:1]"
   >
     <CometSpinner
-      v-if="showSpinner"
+      v-if="loadingShown"
       class="pointer-events-none absolute top-1/2 left-1/2 z-1 size-(--spinner-size) -translate-1/2"
       :style="{ '--spinner-size': `${spinnerSize}px` }"
       :stroke-width="SPINNER_STROKE_WIDTH"
@@ -42,8 +37,8 @@ import { usePlayPauseCommand } from "@/composables/usePlayPauseCommand";
 import TransportBtn from "@/layouts/default/PlayerOSD/PlayerControlBtn/TransportBtn.vue";
 import { Player, PlayerQueue } from "@/plugins/api/interfaces";
 import { Pause, Play, Square } from "@lucide/vue";
-import { useElementSize, useTimeoutFn } from "@vueuse/core";
-import { computed, ref, toRef, useTemplateRef, watch } from "vue";
+import { useElementSize } from "@vueuse/core";
+import { computed, toRef, useTemplateRef } from "vue";
 
 // properties
 export interface Props {
@@ -62,8 +57,6 @@ const compProps = withDefaults(defineProps<Props>(), {
 
 // the spinner ring keeps a hairline stroke at every size
 const SPINNER_STROKE_WIDTH = 2;
-// a load quicker than this never shows the spinner
-const SPINNER_SHOW_DELAY_MS = 150;
 
 const button = useTemplateRef("button");
 const { height: buttonSize } = useElementSize(button, undefined, {
@@ -75,31 +68,14 @@ const spinnerSize = computed(
   () => buttonSize.value + 2 * (compProps.spinnerGap + SPINNER_STROKE_WIDTH),
 );
 
-const { isPlaying, showStop, isLoading, isDisabled, playPause } =
+const { isPlaying, showStop, loadingShown, isDisabled, playPause } =
   usePlayPauseCommand(
     toRef(compProps, "player"),
     toRef(compProps, "playerQueue"),
   );
 
-// shows once loading has lasted the delay, hides straight away
-const showSpinner = ref(false);
-const spinnerTimer = useTimeoutFn(
-  () => (showSpinner.value = true),
-  SPINNER_SHOW_DELAY_MS,
-  { immediate: false },
-);
-watch(
-  () => !!compProps.player && isLoading.value,
-  (loading) => {
-    if (loading) return spinnerTimer.start();
-    spinnerTimer.stop();
-    showSpinner.value = false;
-  },
-  { immediate: true },
-);
-
 const playButtonLabel = computed(() => {
-  if (isPlaying.value && showStop.value) return $t("stop_playback");
+  if (showStop.value) return $t("stop_playback");
   return isPlaying.value ? $t("pause") : $t("play");
 });
 </script>

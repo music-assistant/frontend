@@ -11,7 +11,6 @@ import {
 const { state } = vi.hoisted(() => ({
   state: {
     connected: { value: true },
-    playActionInProgress: { value: false },
   },
 }));
 vi.mock("@/composables/useMediaPlayState", () => ({
@@ -19,7 +18,7 @@ vi.mock("@/composables/useMediaPlayState", () => ({
 }));
 vi.mock("@/components/discover/EditorialMediaCard.vue", () => ({
   default: {
-    props: ["item", "disabled", "disablePlayButton", "contextMenuOptions"],
+    props: ["item", "disabled", "contextMenuOptions"],
     template: "<div />",
   },
 }));
@@ -34,20 +33,16 @@ function topEntry(): StatisticsTopItemResult {
 }
 
 describe("StatisticsMostPlayed playback", () => {
-  it("passes the same connection and pending-play state as the teaser", async () => {
+  it("passes the same connection state as the teaser", async () => {
     state.connected = ref(false);
-    state.playActionInProgress = ref(true);
     const wrapper = mount(StatisticsMostPlayed, {
       props: { tracks: [topEntry()] },
     });
     const card = wrapper.findComponent(EditorialMediaCard);
     expect(card.props("disabled")).toBe(true);
-    expect(card.props("disablePlayButton")).toBe(true);
     state.connected.value = true;
-    state.playActionInProgress.value = false;
     await wrapper.vm.$nextTick();
     expect(card.props("disabled")).toBe(false);
-    expect(card.props("disablePlayButton")).toBe(false);
     wrapper.unmount();
   });
 

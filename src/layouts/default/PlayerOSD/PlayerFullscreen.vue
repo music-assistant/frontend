@@ -662,12 +662,10 @@ import PlayerTimeline from "./PlayerTimeline.vue";
 const { showSkip } = useSkipControls();
 const { open: openCommandCenter } = useCommandCenter();
 
-// not px-4 and py-2: Vuetify has classes with those names that stay at a fixed
-// size when the font size of the browser changes
 const TITLE_CLASS =
-  "flex-none truncate px-[1rem] py-[0.5rem] leading-[1.6] font-semibold tracking-[0.0125em]";
+  "flex-none truncate px-4 py-2 leading-[1.6] font-semibold tracking-[0.0125em]";
 const SUBTITLE_CLASS =
-  "flex-none truncate px-[1rem] leading-[1.425] tracking-[0.0178571429em] opacity-60 dark:opacity-70";
+  "flex-none truncate px-4 leading-[1.425] tracking-[0.0178571429em] opacity-60 dark:opacity-70";
 
 const MIN_HEIGHT_SHOW_FULL_DETAILS = 750;
 // The player select button is important enough to keep pinned at the bottom in

@@ -62,8 +62,6 @@
         >
           <Music2 :class="compact ? 'size-8' : 'size-12'" />
         </div>
-        <!-- max-sm:text-center, not text-center sm:text-left: Vuetify's own
-             .text-center loads after Tailwind and would win on wide screens. -->
         <div
           class="flex min-w-0 flex-col max-sm:text-center"
           :class="compact ? 'gap-1' : 'gap-2'"

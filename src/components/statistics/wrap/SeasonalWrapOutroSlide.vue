@@ -117,7 +117,7 @@ const BUTTON_CLASS =
   "focus-visible:ring-inset focus-visible:ring-white/80 max-sm:h-11";
 const SECONDARY_BUTTON_CLASS = [
   BUTTON_CLASS,
-  "border-[1px] border-solid border-white/25 bg-black/40 text-white transition-colors hover:border-primary hover:bg-[color-mix(in_oklab,var(--primary)_30%,transparent)]",
+  "border border-solid border-white/25 bg-black/40 text-white transition-colors hover:border-primary hover:bg-[color-mix(in_oklab,var(--primary)_30%,transparent)]",
 ];
 
 const { open, months, hours, artwork } = useSeasonalWrap();

@@ -4,6 +4,7 @@
     type="button"
     class="ed-hero ma-tap"
     :class="{ 'ed-hero--large': large }"
+    :aria-busy="starting || undefined"
     @click="onClick"
     @contextmenu.prevent="onMenu"
     @touchstart.passive="holdFired = false"
@@ -29,19 +30,30 @@
         <div v-if="subtitle" class="ed-hero__subtitle">{{ subtitle }}</div>
       </div>
     </div>
-    <span class="ed-hero__play" @click.stop="onPlay">
+    <span
+      class="ed-hero__play"
+      :class="{ 'ed-hero__play--starting': starting }"
+      @click.stop="onPlay"
+    >
+      <Spinner v-if="starting" class="size-5" />
       <Play
+        v-else
         :size="18"
         fill="currentColor"
         :stroke-width="0"
         class="ed-hero__play-icon play-icon-centered"
       />
     </span>
+    <!-- a touch screen has no play button to show progress on -->
+    <ArtworkSpinner v-if="starting && isTouch" spinner-class="size-8" />
   </button>
 </template>
 
 <script setup lang="ts">
+import ArtworkSpinner from "@/components/ArtworkSpinner.vue";
 import { itemArtwork } from "@/components/discover/editorialArtwork";
+import { Spinner } from "@/components/ui/spinner";
+import { useStartingItems } from "@/composables/useStartingItems";
 import {
   handleMediaItemClick,
   handleMenuBtnClick,
@@ -55,6 +67,7 @@ import {
   type Track,
 } from "@/plugins/api/interfaces";
 import { Play, Sparkles } from "@lucide/vue";
+import { useMediaQuery } from "@vueuse/core";
 import { computed, ref } from "vue";
 import { useI18n } from "vue-i18n";
 
@@ -65,6 +78,9 @@ interface Props {
 }
 const props = defineProps<Props>();
 const { t } = useI18n();
+const { isStarting } = useStartingItems();
+const starting = computed(() => isStarting(props.item.uri));
+const isTouch = useMediaQuery("(hover: none)");
 
 const art = computed(() =>
   itemArtwork(props.item, props.large ? 640 : 320, true),
@@ -220,7 +236,8 @@ const onHold = (e: TouchEvent) => {
   fill: currentColor;
   stroke: none;
 }
-.ed-hero:hover .ed-hero__play {
+.ed-hero:hover .ed-hero__play,
+.ed-hero__play--starting {
   opacity: 1;
   pointer-events: auto;
   transform: translateY(0);

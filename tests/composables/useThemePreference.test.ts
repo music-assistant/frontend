@@ -1,10 +1,18 @@
-import { useThemePreference } from "@/composables/useThemePreference";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { isDark, useThemePreference } from "@/composables/useThemePreference";
+import css from "@/styles/style.css?inline";
+import { enableAutoUnmount, mount } from "@vue/test-utils";
+import {
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
+import { nextTick } from "vue";
 
 const mocks = vi.hoisted(() => ({
-  changeTheme: vi.fn(),
-  colorMode: { value: "auto" },
-  colorModeOptions: undefined as unknown,
   isGuestSession: { value: false },
   store: {
     currentUser: {
@@ -23,31 +31,18 @@ vi.mock("@/plugins/store", () => ({
   store: mocks.store,
 }));
 
-vi.mock("@vueuse/core", () => ({
-  useColorMode: (options: unknown) => {
-    mocks.colorModeOptions = options;
-    return mocks.colorMode;
-  },
-}));
-
-vi.mock("vuetify", () => ({
-  useTheme: () => ({
-    change: mocks.changeTheme,
-    themes: {
-      value: {
-        light: { colors: { background: "#f5f5f5" } },
-        dark: { colors: { background: "#181818" } },
-      },
-    },
-  }),
-}));
+enableAutoUnmount(afterEach);
 
 describe("useThemePreference", () => {
+  // the status bar takes its colours from the app's stylesheet
+  beforeAll(() => {
+    const style = document.createElement("style");
+    style.textContent = css;
+    document.head.appendChild(style);
+  });
+
   beforeEach(() => {
-    vi.clearAllMocks();
     vi.stubGlobal("localStorage", createStorage());
-    mocks.colorMode.value = "auto";
-    mocks.colorModeOptions = undefined;
     mocks.isGuestSession.value = false;
     mocks.store.currentUser.preferences = {};
     stubMatchMedia(createMediaQueryMock(false));
@@ -62,19 +57,19 @@ describe("useThemePreference", () => {
       });
   });
 
-  it("applies the regular user's preference", () => {
+  it("applies the regular user's preference", async () => {
     mocks.store.currentUser.preferences.theme = "dark";
-    const { applyThemePreference, themePreference } = useThemePreference();
+    const { applyThemePreference, themePreference } = mountComposable();
+    expectTheme("dark");
 
+    mocks.store.currentUser.preferences.theme = "light";
     applyThemePreference();
+    await nextTick();
 
-    expect(themePreference.value).toBe("dark");
-    expect(mocks.changeTheme).toHaveBeenCalledWith("dark");
-    expect(mocks.colorMode.value).toBe("dark");
-    expect(mocks.colorModeOptions).toEqual({
-      initialValue: "dark",
-      storageKey: null,
-    });
+    expect(themePreference.value).toBe("light");
+    expectTheme("light");
+    // it belongs to the account, so the browser keeps no copy
+    expect(localStorage).toHaveLength(0);
   });
 
   function createStorage(): Storage {
@@ -101,45 +96,46 @@ describe("useThemePreference", () => {
     };
   }
 
-  it("keeps guest appearance separate from the regular preference", () => {
+  it("keeps guest appearance separate from the regular preference", async () => {
     mocks.isGuestSession.value = true;
     mocks.store.currentUser.preferences.theme = "dark";
     localStorage.setItem("frontend.settings.guest_theme", "light");
-    const { applyThemePreference, themePreference } = useThemePreference();
+    const { applyThemePreference, themePreference } = mountComposable();
 
     applyThemePreference();
+    await nextTick();
 
     expect(themePreference.value).toBe("light");
-    expect(mocks.changeTheme).toHaveBeenCalledWith("light");
+    expectTheme("light");
   });
 
-  it("persists and applies a guest appearance selection", () => {
+  it("persists and applies a guest appearance selection", async () => {
     mocks.isGuestSession.value = true;
-    const { setGuestThemePreference, themePreference } = useThemePreference();
+    const { setGuestThemePreference, themePreference } = mountComposable();
+    expectTheme("light");
 
     setGuestThemePreference("dark");
+    await nextTick();
 
     expect(localStorage.getItem("frontend.settings.guest_theme")).toBe("dark");
     expect(themePreference.value).toBe("dark");
-    expect(mocks.changeTheme).toHaveBeenCalledWith("dark");
+    expectTheme("dark");
   });
 
   it("follows the system appearance in auto mode", () => {
     stubMatchMedia(createMediaQueryMock(true));
-    const { applyThemePreference } = useThemePreference();
 
-    applyThemePreference();
+    const { themePreference } = mountComposable();
 
-    expect(mocks.changeTheme).toHaveBeenCalledWith("dark");
-    expect(mocks.colorMode.value).toBe("auto");
+    expect(themePreference.value).toBe("auto");
+    expectTheme("dark");
   });
 
   it("matches the status bar to the resolved theme background", () => {
     mocks.store.currentUser.preferences.theme = "light";
     const meta = createThemeColorMeta();
-    const { applyThemePreference } = useThemePreference();
 
-    applyThemePreference();
+    mountComposable();
 
     expect(meta.content).toBe("#f5f5f5");
   });
@@ -148,13 +144,12 @@ describe("useThemePreference", () => {
     const media = createMediaQueryMock(false);
     stubMatchMedia(media);
     const meta = createThemeColorMeta();
-    const { applyThemePreference } = await freshComposable();
-
-    applyThemePreference();
+    mountComposable();
     expect(meta.content).toBe("#f5f5f5");
 
     media.matches = true;
     media.dispatch();
+    await nextTick();
 
     expect(meta.content).toBe("#181818");
   });
@@ -166,32 +161,15 @@ describe("useThemePreference", () => {
     return meta;
   }
 
-  it("re-applies the Vuetify theme when the system scheme changes in auto mode", async () => {
-    const media = createMediaQueryMock(false);
-    stubMatchMedia(media);
-    const { applyThemePreference } = await freshComposable();
-
-    applyThemePreference();
-    expect(mocks.changeTheme).toHaveBeenLastCalledWith("light");
-
-    media.matches = true;
-    media.dispatch();
-
-    expect(mocks.changeTheme).toHaveBeenLastCalledWith("dark");
-  });
-
   it("exposes the resolved theme as isDark, also when the system scheme changes", async () => {
     const media = createMediaQueryMock(false);
     stubMatchMedia(media);
-    vi.resetModules();
-    const { isDark, useThemePreference: freshUseThemePreference } =
-      await import("@/composables/useThemePreference");
-
-    freshUseThemePreference().applyThemePreference();
+    mountComposable();
     expect(isDark.value).toBe(false);
 
     media.matches = true;
     media.dispatch();
+    await nextTick();
 
     expect(isDark.value).toBe(true);
   });
@@ -199,25 +177,48 @@ describe("useThemePreference", () => {
   it("stops following the system scheme once a fixed theme is chosen", async () => {
     const media = createMediaQueryMock(false);
     stubMatchMedia(media);
-    const { applyThemePreference } = await freshComposable();
-    applyThemePreference();
+    const { applyThemePreference } = mountComposable();
 
     mocks.store.currentUser.preferences.theme = "light";
     applyThemePreference();
-    expect(media.removeEventListener).toHaveBeenCalled();
-
     media.matches = true;
     media.dispatch();
+    await nextTick();
 
-    expect(mocks.changeTheme).toHaveBeenLastCalledWith("light");
+    expectTheme("light");
   });
 
-  // the composable keeps module-level listener state, so these tests import a
-  // fresh module copy to stay order-independent
-  async function freshComposable() {
-    vi.resetModules();
-    const mod = await import("@/composables/useThemePreference");
-    return mod.useThemePreference();
+  it("keeps the app and the guest page on the same preference", async () => {
+    const media = createMediaQueryMock(false);
+    stubMatchMedia(media);
+    const app = mountComposable();
+    const guestPage = mountComposable();
+
+    mocks.store.currentUser.preferences.theme = "light";
+    app.applyThemePreference();
+    media.matches = true;
+    media.dispatch();
+    await nextTick();
+
+    expect(guestPage.themePreference.value).toBe("light");
+    expectTheme("light");
+  });
+
+  function mountComposable() {
+    let composable!: ReturnType<typeof useThemePreference>;
+    mount({
+      setup() {
+        composable = useThemePreference();
+        return () => null;
+      },
+    });
+    return composable;
+  }
+
+  // the page shows a theme by its class, scripts read it from isDark
+  function expectTheme(theme: "light" | "dark") {
+    expect(document.documentElement.className).toBe(theme);
+    expect(isDark.value).toBe(theme === "dark");
   }
 
   function stubMatchMedia(media: ReturnType<typeof createMediaQueryMock>) {
@@ -228,7 +229,7 @@ describe("useThemePreference", () => {
   }
 
   function createMediaQueryMock(matches: boolean) {
-    const listeners: Array<() => void> = [];
+    const listeners: Array<(event: { matches: boolean }) => void> = [];
     return {
       matches,
       addEventListener: vi.fn((_event: string, cb: () => void) => {
@@ -239,7 +240,7 @@ describe("useThemePreference", () => {
         if (idx >= 0) listeners.splice(idx, 1);
       }),
       dispatch() {
-        for (const cb of listeners) cb();
+        for (const cb of listeners) cb(this);
       },
     };
   }
