@@ -271,6 +271,7 @@ describe("PlayerCard", () => {
   });
 
   beforeEach(() => {
+    vi.clearAllMocks();
     apiMock.players = {};
     apiMock.queues = {};
     activeSource.can_play_pause = true;
