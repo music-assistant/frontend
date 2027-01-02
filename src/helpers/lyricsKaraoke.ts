@@ -302,7 +302,7 @@ export function wordReveals(
     const local = clamp01((reach - from) / width);
     if (local <= 0) return null;
     if (local >= 1) return "solid";
-    const to = local * 100;
+    const to = local * (1 + EDGE_CHARS / width) * 100;
     const start = Math.max(0, to - (EDGE_CHARS / width) * 100);
     return { from: start, to };
   });
@@ -538,6 +538,15 @@ export function buildKaraokeLines(
       entry.words,
       pace,
     );
+    const nextLineStart =
+      lines.slice(entry.index + 1).find((next) => !next.isBreak)?.time ?? null;
+    const last = spans[spans.length - 1];
+    if (last && nextLineStart != null && last.end > nextLineStart) {
+      spans[spans.length - 1] = {
+        start: last.start,
+        end: Math.max(last.start, nextLineStart),
+      };
+    }
     result.set(entry.index, {
       words: entry.words,
       spans,

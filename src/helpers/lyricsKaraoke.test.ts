@@ -126,6 +126,18 @@ describe("wordReveals", () => {
     expect(reveals[1]).toBeNull();
   });
 
+  it("travels past the word end so the last letters fade in smoothly", () => {
+    const timings = [word("world", 3, 4)];
+    const spans = karaokeSpans(1, timings);
+    const keys = revealKeys(spans, timings);
+    const reveal = wordReveals(timings, keys, 3.99, spans)[0];
+    expect(reveal).not.toBe("solid");
+    if (reveal && reveal !== "solid") {
+      expect(reveal.from).toBeGreaterThan(0);
+      expect(reveal.to).toBeGreaterThan(100);
+    }
+  });
+
   it("starts a later word empty at the exact start of its own span", () => {
     const timings = [word("Hello ", 1, 2), word("world", 3, 4)];
     const spans = karaokeSpans(1, timings);
@@ -236,6 +248,35 @@ describe("buildKaraokeLines", () => {
     ]);
     expect(lines.get(0)?.spans[0].end).toBeCloseTo(1.5);
     expect(lines.get(0)?.spans[0].end).toBeLessThan(10);
+  });
+
+  it("finishes the last word by the start of the next line", () => {
+    const lines = buildKaraokeLines([
+      {
+        time: 0,
+        text: "abcdefghijkl",
+        isBreak: false,
+        end: 0.05,
+        words: [{ text: "abcdefghijkl", start: 0, end: 0.05 }],
+      },
+      {
+        time: 0.06,
+        text: "slow",
+        isBreak: false,
+        end: 1.06,
+        words: [{ text: "slow", start: 0.06, end: 1.06 }],
+      },
+      {
+        time: 2,
+        text: "slow",
+        isBreak: false,
+        end: 3,
+        words: [{ text: "slow", start: 2, end: 3 }],
+      },
+    ]);
+    const first = lines.get(0)!;
+    expect(first.spans[0].end).toBeLessThanOrEqual(0.06);
+    expect(first.keys[first.keys.length - 1].time).toBeLessThanOrEqual(0.06);
   });
 
   it("skips breaks and lines without word timings", () => {

@@ -4,13 +4,19 @@
     <template v-if="!line.isBreak">
       <template v-if="line.words?.length && karaokeEnabled">
         <template v-for="(word, wordIndex) in line.words" :key="wordIndex">
-          <span class="lyric-word" :style="wordMotionStyle(wordIndex)">
-            <span class="lyric-word-base" :style="wordBaseStyle">
+          <span
+            class="lyric-word inline-grid max-w-full break-words whitespace-pre-wrap align-baseline"
+            :style="wordMotionStyle(wordIndex)"
+          >
+            <span
+              class="lyric-word-base col-start-1 row-start-1 whitespace-pre-wrap"
+              :style="wordBaseStyle"
+            >
               <template v-if="wordLetters(wordIndex).length">
                 <span
                   v-for="(letter, letterIndex) in wordLetters(wordIndex)"
                   :key="letterIndex"
-                  class="lyric-letter"
+                  class="lyric-letter inline-block whitespace-pre"
                   :style="letterMotionStyle(wordIndex, letterIndex)"
                   >{{ letter }}</span
                 >
@@ -19,7 +25,7 @@
             </span>
             <span
               v-if="active"
-              class="lyric-word-highlight"
+              class="lyric-word-highlight col-start-1 row-start-1 whitespace-pre-wrap"
               aria-hidden="true"
               :style="[
                 wordGlowStyle(wordIndex),
@@ -32,7 +38,7 @@
                 <span
                   v-for="(letter, letterIndex) in wordLetters(wordIndex)"
                   :key="letterIndex"
-                  class="lyric-letter"
+                  class="lyric-letter inline-block whitespace-pre"
                   :style="[
                     letterMotionStyle(wordIndex, letterIndex),
                     letterHighlightStyle(wordIndex, letterIndex),
@@ -255,27 +261,11 @@ const noteProgress = computed(() => {
   text-align: right;
 }
 
-.lyric-word {
-  display: inline-grid;
-  vertical-align: baseline;
-  white-space: pre-wrap;
-  max-width: 100%;
-  overflow-wrap: break-word;
-}
-
-.lyric-word-base,
-.lyric-word-highlight {
-  grid-area: 1 / 1;
-  white-space: pre-wrap;
-}
-
 .lyric-word-base {
   color: inherit;
 }
 
 .lyric-letter {
-  display: inline-block;
-  white-space: pre;
   transform-origin: 50% 100%;
 }
 
