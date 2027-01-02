@@ -97,6 +97,7 @@ import {
   ItemMapping,
   ListingType,
   MediaItemBookmark,
+  MediaItemImage,
   MediaItemTypeOrItemMapping,
   MediaType,
   PlayableMediaItemType,
@@ -132,7 +133,9 @@ import {
   StorageLocation,
   TranscriptCue,
   MediaCollection,
+  MediaItemLyrics,
   ArtistType,
+  HiddenTrack,
 } from "./interfaces";
 
 const DEBUG = process.env.NODE_ENV === "development";
@@ -160,6 +163,8 @@ export interface PlayMediaOptions {
   start_position?: number;
   /** Set playback order for immediate-play options; omit to let the server decide. */
   shuffle?: boolean;
+  /** Play exactly the copy a provider uri names; other copies only step in when it can not play. */
+  pin_source?: boolean;
   /** Keep the global error toast quiet for a caller that reports the failure itself. */
   suppressGlobalError?: CommandOptions["suppressGlobalError"];
 }
@@ -663,16 +668,6 @@ export class MusicAssistantApi {
       offset,
       sort_field,
       sort_direction,
-    });
-  }
-
-  public getTrackPreviewUrl(
-    provider_instance_id_or_domain: string,
-    item_id: string,
-  ): Promise<string> {
-    return this.sendCommand("music/tracks/preview", {
-      provider_instance_id_or_domain,
-      item_id,
     });
   }
 
@@ -2075,6 +2070,13 @@ export class MusicAssistantApi {
     });
   }
 
+  public getTrackWordLyrics(track: Track): Promise<MediaItemLyrics[] | null> {
+    // Get word-level lyrics for a track, or null when there are none.
+    return this.sendCommand("metadata/get_track_word_lyrics", {
+      track,
+    });
+  }
+
   public getWaveForm(
     item_id: string,
     provider_instance_id_or_domain: string,
@@ -2334,6 +2336,34 @@ export class MusicAssistantApi {
 
   public async getSeasonalWrap(): Promise<StatisticsSeasonalWrap | null> {
     return this.statisticsApi.getSeasonalWrap();
+  }
+
+  public async hideTrack(
+    item_id: string,
+    provider: string,
+    name: string,
+    image?: MediaItemImage | null,
+    options?: CommandOptions,
+  ): Promise<void> {
+    return this.statisticsApi.hideTrack(
+      item_id,
+      provider,
+      name,
+      image,
+      options,
+    );
+  }
+
+  public async showTrack(
+    item_id: string,
+    provider: string,
+    options?: CommandOptions,
+  ): Promise<void> {
+    return this.statisticsApi.showTrack(item_id, provider, options);
+  }
+
+  public async listHiddenTracks(): Promise<HiddenTrack[]> {
+    return this.statisticsApi.listHiddenTracks();
   }
 
   /**
@@ -3153,6 +3183,7 @@ export class MusicAssistantApi {
       sort_direction: options.sort_direction,
       shuffle: options.shuffle,
       start_position: options.start_position,
+      pin_source: options.pin_source,
     };
     return options.suppressGlobalError === undefined
       ? this.sendCommand("player_queues/play_media", payload)

@@ -40,7 +40,14 @@ vi.mock("@/composables/useMediaPlayState", () => ({
 vi.mock("@/components/discover/EditorialMediaCard.vue", () => ({
   default: {
     name: "EditorialMediaCard",
-    props: ["item", "isAvailable", "disabled", "disablePlayButton", "round"],
+    props: [
+      "item",
+      "isAvailable",
+      "disabled",
+      "disablePlayButton",
+      "round",
+      "contextMenuOptions",
+    ],
     template:
       '<div data-testid="media-card">{{ item.name }}<slot name="subtitle" /></div>',
   },
@@ -352,5 +359,26 @@ describe("StatisticsTeaserRow", () => {
       PERIOD_PREFERENCE_KEY,
       "year",
     );
+  });
+
+  it("passes inOwnStatistics only to the top track card, not artist or album", () => {
+    const artist = rankedItem(MediaType.ARTIST, "AC/DC");
+    const album = rankedItem(MediaType.ALBUM, "Back in Black");
+    const track = rankedItem(MediaType.TRACK, "Thunderstruck");
+    statistics.data.value = {
+      playsOverTime: [],
+      topAlbums: [album],
+      topArtists: [artist],
+      topTracks: [track],
+    };
+    const wrapper = mountTeaser();
+
+    const cards = wrapper.findAllComponents(EditorialMediaCard);
+    // artist, album, track (in that order)
+    expect(cards[0].props("contextMenuOptions")).toBeUndefined();
+    expect(cards[1].props("contextMenuOptions")).toBeUndefined();
+    expect(cards[2].props("contextMenuOptions")).toEqual({
+      inOwnStatistics: true,
+    });
   });
 });

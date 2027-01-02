@@ -218,6 +218,15 @@ export const routes: RouteRecordRaw[] = [
         }),
       },
       {
+        path: "/statistics/hidden-tracks",
+        name: "statistics-hidden-tracks",
+        component: () =>
+          import(
+            /* webpackChunkName: "statistics" */ "@/views/StatisticsHiddenTracksView.vue"
+          ),
+        meta: { requiresScope: Scope.LIBRARY_WRITE },
+      },
+      {
         path: "/share",
         name: "share",
         component: () =>

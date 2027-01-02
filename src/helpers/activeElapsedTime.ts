@@ -12,6 +12,7 @@
  * resolve another player, such as the one an OS media session targets.
  */
 import { computeElapsedTime, queueItemPlaybackSpeed } from "@/helpers/elapsed";
+import { resolvePlayerClock } from "@/helpers/playerClock";
 import api from "@/plugins/api";
 import { resolvePlayerQueue } from "@/plugins/api/helpers";
 import { store } from "@/plugins/store";
@@ -19,6 +20,7 @@ import {
   MediaType,
   PlaybackState,
   Player,
+  PlayerFeature,
   QueueItem,
 } from "@/plugins/api/interfaces";
 
@@ -141,6 +143,23 @@ export function resolveQueueElapsedTime(
   player_id?: string,
 ): number | undefined {
   return toElapsedTime(resolveQueueTiming(player_id));
+}
+
+/**
+ * Position from the player's own clock, when it reports one.
+ *
+ * Only players that advertise an accurate clock are asked, so a player without
+ * one keeps using the queue position. Returns undefined while the clock is not
+ * available yet.
+ */
+export function resolvePlayerClockElapsedTime(
+  player_id?: string,
+): number | undefined {
+  const player = resolvePlayer(player_id);
+  if (!player?.supported_features?.includes(PlayerFeature.ACCURATE_TIME)) {
+    return undefined;
+  }
+  return resolvePlayerClock(player.player_id);
 }
 
 /**

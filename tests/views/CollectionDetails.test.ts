@@ -9,6 +9,19 @@ const { getAudiobookCollection } = vi.hoisted(() => ({
   getAudiobookCollection: vi.fn<MusicAssistantApi["getAudiobookCollection"]>(),
 }));
 
+const { scrollRestore, startAtTop } = vi.hoisted(() => {
+  const startAtTop = vi.fn<() => void>();
+  return {
+    startAtTop,
+    scrollRestore: vi.fn((_content: { value?: HTMLElement }) => ({
+      startAtTop,
+    })),
+  };
+});
+vi.mock("@/composables/useHistoryScrollRestore", () => ({
+  useHistoryScrollRestore: scrollRestore,
+}));
+
 vi.mock("@/plugins/api", () => ({
   api: { getAudiobookCollection, subscribe_multi: () => () => {} },
 }));
@@ -24,6 +37,7 @@ vi.mock("@/components/ItemsListing.vue", () => ({
       parentItem: Object,
       libraryToolbar: Boolean,
       detailRow: Boolean,
+      restoreState: [Boolean, String],
     },
     template: "<div />",
   },
@@ -34,6 +48,7 @@ describe("CollectionDetails", () => {
     getAudiobookCollection.mockReset().mockResolvedValue({
       item_id: "audiobook___Test Collection",
       name: "Test Collection",
+      uri: "library://collection/audiobook___Test Collection",
       provider: "library",
       provider_mappings: [],
       items: [] as Audiobook[],
@@ -76,6 +91,17 @@ describe("CollectionDetails", () => {
     });
   });
 
+  it("comes back to where it was left", () => {
+    const wrapper = mount(CollectionDetails, {
+      props: { itemId: "audiobook___Test Collection", provider: "library" },
+    });
+
+    expect(scrollRestore.mock.lastCall?.[0].value).toBe(wrapper.element);
+    expect(
+      wrapper.findComponent({ name: "ItemsListing" }).props("restoreState"),
+    ).toBe("back");
+  });
+
   it("sorts and filters the collection from its title bar", async () => {
     const wrapper = mount(CollectionDetails, {
       props: { itemId: "audiobook___Test Collection", provider: "library" },
@@ -86,7 +112,7 @@ describe("CollectionDetails", () => {
     expect(listing.props("detailRow")).toBe(true);
   });
 
-  it("remounts the listing and resets its header when the collection changes", async () => {
+  it("remounts the listing and starts at the top when the collection changes", async () => {
     const wrapper = mount(CollectionDetails, {
       props: { itemId: "audiobook___First", provider: "library" },
     });
@@ -101,8 +127,11 @@ describe("CollectionDetails", () => {
       wrapper.findComponent({ name: "CollectionHero" }).props("item"),
     ).toBeDefined();
 
+    startAtTop.mockClear();
+
     await wrapper.setProps({ itemId: "audiobook___Second" });
 
+    expect(startAtTop).toHaveBeenCalledOnce();
     const nextListing = wrapper.findComponent({ name: "ItemsListing" });
     expect(nextListing.vm).not.toBe(listing.vm);
     expect(

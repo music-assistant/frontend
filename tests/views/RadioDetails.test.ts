@@ -33,6 +33,13 @@ const {
   mockSetUserPreference: vi.fn(),
 }));
 
+const scrollRestore = vi.hoisted(() =>
+  vi.fn<(content: { value?: HTMLElement }) => void>(),
+);
+vi.mock("@/composables/useHistoryScrollRestore", () => ({
+  useHistoryScrollRestore: scrollRestore,
+}));
+
 vi.mock("@/plugins/api", () => ({
   api: {
     getRadio: mockGetRadio,
@@ -72,7 +79,7 @@ vi.mock("@/components/ProviderDetails.vue", () => ({
 vi.mock("@/components/ItemsListing.vue", () => ({
   default: {
     name: "ItemsListing",
-    props: ["loadPagedData", "sortListing"],
+    props: ["loadPagedData", "sortListing", "restoreState"],
     template: '<div data-row="other_versions" />',
   },
 }));
@@ -139,6 +146,15 @@ describe("RadioDetails", () => {
     expect(wrapper.findComponent({ name: "DetailTextRow" }).props("text")).toBe(
       "About the station",
     );
+  });
+
+  it("comes back to where it was left", async () => {
+    const wrapper = await mountDetails();
+
+    expect(scrollRestore.mock.lastCall?.[0].value).toBe(wrapper.element);
+    expect(
+      wrapper.findComponent({ name: "ItemsListing" }).props("restoreState"),
+    ).toBe("back");
   });
 
   it("shows a dynamic sample instead of other versions for a dynamic station", async () => {

@@ -16,14 +16,12 @@ const savedPositions = new Map<string, number>();
 /**
  * Brings a view back to where it was scrolled when the user returns to it
  * through history, once its content has loaded far enough to get there.
- *
- * `returning()` is true for the whole visit that came back through history,
- * so the view can skip its own reset to the top, also after the restore.
  */
 export function useHistoryScrollRestore(content: Ref<HTMLElement | undefined>) {
   const route = useRoute();
   const router = useRouter();
   let stopRestore: (() => void) | undefined;
+  // for the whole visit, so an item that loads after the restore stays put too
   let returning = false;
 
   // a history entry, so a later visit to the same URL keeps its own position;
@@ -44,7 +42,9 @@ export function useHistoryScrollRestore(content: Ref<HTMLElement | undefined>) {
       returning = false;
       entryKey = `${router.options.history.state.position}:${fullPath}`;
       const top = savedPositions.get(entryKey);
-      if (top && returnedByHistory(router)) {
+      // a position of 0 counts too: the scroller is still where the page the
+      // user comes from was scrolled to
+      if (top !== undefined && returnedByHistory(router)) {
         returning = true;
         startRestore(top);
       }
@@ -90,7 +90,12 @@ export function useHistoryScrollRestore(content: Ref<HTMLElement | undefined>) {
     };
   }
 
-  return { returning: () => returning };
+  /** Shows a newly opened item from its top, unless the user came back to it. */
+  function startAtTop() {
+    if (!returning) getScroller()?.scrollTo({ top: 0 });
+  }
+
+  return { startAtTop };
 }
 
 /** The scroll container most views share. */

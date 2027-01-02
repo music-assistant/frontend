@@ -1,5 +1,5 @@
 <template>
-  <section>
+  <section ref="pageRoot">
     <CollectionHero :item="itemDetails" />
     <ItemsListing
       :key="`${provider}:${itemId}`"
@@ -13,6 +13,7 @@
       :title="title"
       :empty-message="emptyMessage"
       :allow-collapse="false"
+      restore-state="back"
     />
   </section>
 </template>
@@ -21,8 +22,9 @@
 import CollectionHero from "@/components/collection/CollectionHero.vue";
 import ItemsListing from "@/components/ItemsListing.vue";
 import { useCollectionDetails } from "@/composables/useCollectionDetails";
+import { useHistoryScrollRestore } from "@/composables/useHistoryScrollRestore";
 import { MediaType } from "@/plugins/api/interfaces";
-import { computed } from "vue";
+import { computed, ref, watch } from "vue";
 import { $t } from "@/plugins/i18n";
 
 export interface Props {
@@ -32,6 +34,11 @@ export interface Props {
 const props = defineProps<Props>();
 const { itemDetails, collectionMediaType, loadCollectionItems } =
   useCollectionDetails(() => props);
+const pageRoot = ref<HTMLElement>();
+const { startAtTop } = useHistoryScrollRestore(pageRoot);
+
+// a subfolder opens in this same view
+watch(() => itemDetails.value?.uri, startAtTop);
 
 const title = computed(() => {
   if (collectionMediaType.value === MediaType.AUDIOBOOK) {

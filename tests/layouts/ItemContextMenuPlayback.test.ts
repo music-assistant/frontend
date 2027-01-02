@@ -146,6 +146,29 @@ describe("showPlayMenuForMediaItem", () => {
     });
   });
 
+  it("plays exactly the pinned version from every entry", async () => {
+    const version = album({ uri: "test_provider--1://album/2" });
+
+    await showPlayMenuForMediaItem(
+      version,
+      undefined,
+      0,
+      0,
+      undefined,
+      undefined,
+      undefined,
+      true,
+    );
+    emittedItems().forEach((entry) => entry.action?.());
+
+    // the five enqueue options and playing it shuffled
+    expect(apiMock.playMedia).toHaveBeenCalledTimes(6);
+    for (const [uris, , options] of apiMock.playMedia.mock.calls) {
+      expect(uris).toEqual([version.uri]);
+      expect(options).toMatchObject({ pin_source: true });
+    }
+  });
+
   it("leaves that out for an episode without its podcast", async () => {
     await showPlayMenuForMediaItem(podcastEpisode());
 

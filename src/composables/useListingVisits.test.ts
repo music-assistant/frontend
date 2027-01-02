@@ -86,6 +86,20 @@ describe("useListingVisits", () => {
     expect(openAt(4).recallVisit("libraryalbums")).toBeDefined();
   });
 
+  it("recalls a back-only listing before its parent is loaded", () => {
+    openAt(1, false, true).rememberVisit(
+      visit({ parentUri: "library://audiobook_collection/1" }),
+    );
+
+    expect(openAt(1, true, true).recallVisit("libraryalbums")).toBeDefined();
+  });
+
+  it("does not open a back-only listing on the latest visit of its path", () => {
+    openAt(1).rememberVisit(visit({ path: "podcast.1" }));
+
+    expect(openAt(2, false, true).recallVisit("podcast.1")).toBeUndefined();
+  });
+
   it("does not return to the same listing of another parent", () => {
     openAt(1).rememberVisit(visit({ parentUri: "library://artist/1" }));
 
@@ -120,8 +134,8 @@ describe("useListingVisits", () => {
     expect(openAt(1, true).recallVisit("libraryalbums")).toBeUndefined();
   });
 
-  it("keeps only the ten most recent visits", () => {
-    for (let position = 1; position <= 11; position++) {
+  it("keeps only the thirty most recent visits", () => {
+    for (let position = 1; position <= 31; position++) {
       openAt(position).rememberVisit(visit({ path: `folder ${position}` }));
     }
 

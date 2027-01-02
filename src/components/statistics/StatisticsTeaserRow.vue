@@ -49,6 +49,11 @@
               :is-available="itemIsAvailable(highlight.item)"
               :disabled="!connected"
               :disable-play-button="playActionInProgress"
+              :context-menu-options="
+                highlight.section === 'topTracks'
+                  ? { inOwnStatistics: true }
+                  : undefined
+              "
             >
               <template #subtitle>{{ highlight.label }}</template>
             </EditorialMediaCard>

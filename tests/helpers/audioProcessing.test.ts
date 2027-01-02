@@ -3,6 +3,7 @@ import { reactive } from "vue";
 import {
   areDSPConfigsEqual,
   areDSPSettingsEqual,
+  audioChannelCountLabel,
   dspFilterPosition,
   loudnessInsertIndex,
   newFilterIndex,
@@ -179,5 +180,20 @@ describe("parseDSPStage", () => {
 
   it.each([undefined, "2", "-1", "1.5", "eq", ["1"]])("ignores %s", (value) => {
     expect(parseDSPStage(value, 2)).toBeUndefined();
+  });
+});
+
+describe("audioChannelCountLabel", () => {
+  const translate = (key: string, values: (string | number)[] = []) =>
+    [key, ...values].join(" ");
+
+  it.each([
+    [1, "streamdetails.audio_processing.mono"],
+    [2, "streamdetails.audio_processing.stereo"],
+    [4, "streamdetails.audio_processing.channel_count 4"],
+    [6, "5.1"],
+    [8, "7.1"],
+  ])("names %i channels %s", (channels, label) => {
+    expect(audioChannelCountLabel(channels, translate)).toBe(label);
   });
 });

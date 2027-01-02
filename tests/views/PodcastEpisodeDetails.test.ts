@@ -36,6 +36,19 @@ const {
   },
 }));
 
+const { scrollRestore, startAtTop } = vi.hoisted(() => {
+  const startAtTop = vi.fn();
+  return {
+    startAtTop,
+    scrollRestore: vi.fn<
+      (content: { value?: HTMLElement }) => { startAtTop: () => void }
+    >(() => ({ startAtTop })),
+  };
+});
+vi.mock("@/composables/useHistoryScrollRestore", () => ({
+  useHistoryScrollRestore: scrollRestore,
+}));
+
 vi.mock("@/plugins/api", () => ({
   api: {
     getPodcastEpisode: mockGetPodcastEpisode,
@@ -85,6 +98,7 @@ vi.mock("@/components/ItemsListing.vue", () => ({
       path: String,
       sortListing: String,
       detailRow: Boolean,
+      restoreState: [Boolean, String],
     },
     template: '<div data-listing data-row="episodes" />',
   },
@@ -177,6 +191,23 @@ describe("PodcastEpisodeDetails", () => {
       [{ name: "podcast_episode", params: { itemId: "ep3", provider: "rss" } }],
       [{ name: "podcast_episode", params: { itemId: "ep1", provider: "rss" } }],
     ]);
+  });
+
+  it("opens at its top", async () => {
+    startAtTop.mockClear();
+
+    await mountDetails(EPISODES[1]);
+
+    expect(startAtTop).toHaveBeenCalledOnce();
+  });
+
+  it("comes back to where it was left", async () => {
+    const wrapper = await mountDetails(EPISODES[1]);
+
+    expect(scrollRestore.mock.lastCall?.[0].value).toBe(wrapper.element);
+    expect(
+      wrapper.findComponent({ name: "ItemsListing" }).props("restoreState"),
+    ).toBe("back");
   });
 
   it("has no newer episode to step to from the latest one", async () => {

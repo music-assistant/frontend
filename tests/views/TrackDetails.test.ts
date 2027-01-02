@@ -46,6 +46,19 @@ const {
   };
 });
 
+const { scrollRestore, startAtTop } = vi.hoisted(() => {
+  const startAtTop = vi.fn();
+  return {
+    startAtTop,
+    scrollRestore: vi.fn<
+      (content: { value?: HTMLElement }) => { startAtTop: () => void }
+    >(() => ({ startAtTop })),
+  };
+});
+vi.mock("@/composables/useHistoryScrollRestore", () => ({
+  useHistoryScrollRestore: scrollRestore,
+}));
+
 vi.mock("@/plugins/api", () => ({
   api: {
     getTrack: mockGetTrack,
@@ -190,6 +203,20 @@ describe("TrackDetails", () => {
     const wrapper = await mountDetails(track());
 
     expect(renderedRows(wrapper)).toEqual(ALL_ROWS);
+  });
+
+  it("opens at its top", async () => {
+    startAtTop.mockClear();
+
+    await mountDetails(track());
+
+    expect(startAtTop).toHaveBeenCalledOnce();
+  });
+
+  it("comes back to where it was left", async () => {
+    const wrapper = await mountDetails(track());
+
+    expect(scrollRestore.mock.lastCall?.[0].value).toBe(wrapper.element);
   });
 
   it("skips a hidden row", async () => {

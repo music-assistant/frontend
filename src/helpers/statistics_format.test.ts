@@ -1,7 +1,8 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   formatAverage,
   formatCount,
+  formatDate,
   formatHour,
   formatShortHour,
   weekdayNames,
@@ -40,6 +41,20 @@ describe("formatShortHour", () => {
   it("formats an hour without minutes", () => {
     expect(formatShortHour(21, "en-GB")).toBe("21");
     expect(formatShortHour(0, "en-US")).toBe("12 AM");
+  });
+});
+
+describe("formatDate", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it.each([
+    ["America/New_York", "en-GB", "2 Jan 2026"],
+    ["Europe/Amsterdam", "en-US", "Jan 3, 2026"],
+  ])("formats epoch seconds as the date in %s", (timeZone, locale, date) => {
+    vi.stubEnv("TZ", timeZone);
+    expect(formatDate(Date.UTC(2026, 0, 3, 2) / 1000, locale)).toBe(date);
   });
 });
 

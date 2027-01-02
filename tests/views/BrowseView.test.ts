@@ -15,6 +15,13 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { defineComponent, nextTick, onMounted, type PropType } from "vue";
 import { track } from "../fixtures/track";
 
+const scrollRestore = vi.hoisted(() =>
+  vi.fn<(content: { value?: HTMLElement }) => void>(),
+);
+vi.mock("@/composables/useHistoryScrollRestore", () => ({
+  useHistoryScrollRestore: scrollRestore,
+}));
+
 vi.mock("vue-i18n", () => ({ useI18n: () => ({ t: (key: string) => key }) }));
 vi.mock("@/plugins/i18n", () => ({ $t: (key: string) => key }));
 
@@ -76,11 +83,12 @@ vi.mock("@/components/details/DetailHeroPlayButton.vue", () => ({
 
 describe("BrowseView", () => {
   it("shows a folder the way it was left only when going back to it", () => {
-    const listing = mountBrowse("filesystem://Music").getComponent({
-      name: "ItemsListing",
-    });
+    const wrapper = mountBrowse("filesystem://Music");
 
-    expect(listing.props("restoreState")).toBe("back");
+    expect(scrollRestore.mock.lastCall?.[0].value).toBe(wrapper.element);
+    expect(
+      wrapper.getComponent({ name: "ItemsListing" }).props("restoreState"),
+    ).toBe("back");
   });
 
   it("goes back when a folder opens the one the user came from", () => {

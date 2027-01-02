@@ -1,5 +1,6 @@
 import SendspinPlayer from "@/components/SendspinPlayer.vue";
 import { BrowserMediaControlsMode } from "@/helpers/device_settings";
+import { hasPlayerClock, resolvePlayerClock } from "@/helpers/playerClock";
 import type { MusicAssistantApi } from "@/plugins/api";
 import { PlaybackState, type User } from "@/plugins/api/interfaces";
 import {
@@ -138,6 +139,7 @@ const {
     mockSendspinUnlock: vi.fn<() => Promise<void>>(),
     sendspinState: {
       pairingToken: null as string | null,
+      trackProgress: null as { positionMs: number } | null,
       // the mute the SDK restores from its own storage when a player is created
       restoredMuted: false,
       lastOptions: null as {
@@ -239,6 +241,9 @@ vi.mock("@sendspin/sendspin-js", () => ({
       return sendspinState.pairingToken;
     }
     destroy = mockSendspinDestroy;
+    get trackProgress() {
+      return sendspinState.trackProgress;
+    }
     setCorrectionMode = vi.fn();
     // Like the SDK, each setter reports the full player state synchronously.
     setMuted = (muted: boolean) => {
@@ -311,6 +316,7 @@ describe("SendspinPlayer MediaSession", () => {
     webPlayerOutput.muted = false;
     sendspinState.restoredMuted = false;
     sendspinState.pairingToken = "SP:0TESTTOKEN";
+    sendspinState.trackProgress = null;
     sendspinState.lastOptions = null;
     mockSendspinUnlock.mockReset();
     mockSendspinUnlock.mockResolvedValue(undefined);
@@ -471,6 +477,24 @@ describe("SendspinPlayer MediaSession", () => {
       { suppressGlobalError: true },
     );
     wrapper.unmount();
+  });
+
+  it("registers its playback clock while mounted", async () => {
+    mockPrepareSendspinSession.mockResolvedValue(undefined);
+    const wrapper = mount(SendspinPlayer, {
+      props: { playerId: "web-player" },
+    });
+    await flushPromises();
+
+    expect(hasPlayerClock("web-player")).toBe(true);
+    sendspinState.trackProgress = { positionMs: 4250 };
+    expect(resolvePlayerClock("web-player")).toBe(4.25);
+    sendspinState.trackProgress = null;
+    expect(resolvePlayerClock("web-player")).toBeUndefined();
+
+    wrapper.unmount();
+    expect(hasPlayerClock("web-player")).toBe(false);
+    expect(resolvePlayerClock("web-player")).toBeUndefined();
   });
 
   it("keeps the player registered while another tab takes over playback", async () => {

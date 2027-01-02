@@ -1,5 +1,5 @@
 <template>
-  <section class="album-details">
+  <section ref="pageRoot" class="album-details">
     <AlbumHero
       :item="itemDetails"
       :backdrop="backdrop.url"
@@ -34,6 +34,7 @@
           :title="$t('tracks')"
           detail-row
           :refresh-on-parent-update="true"
+          restore-state="back"
         />
 
         <!-- review -->
@@ -135,6 +136,7 @@ import MediaItemImages from "@/components/MediaItemImages.vue";
 import ProviderDetails from "@/components/ProviderDetails.vue";
 import { useAlbumRowData } from "@/composables/useAlbumRowData";
 import { useDetailItemUpdates } from "@/composables/useDetailItemUpdates";
+import { useHistoryScrollRestore } from "@/composables/useHistoryScrollRestore";
 import { backFromMediaDetails } from "@/helpers/navigation";
 import { api } from "@/plugins/api";
 import { EXTERNAL_PROVIDER } from "@/plugins/api/helpers";
@@ -164,6 +166,8 @@ const router = useRouter();
 
 const itemDetails = ref<Album>();
 const rowsEditorOpen = ref(false);
+const pageRoot = ref<HTMLElement>();
+const { startAtTop } = useHistoryScrollRestore(pageRoot);
 
 // all of the album's own tracks, whatever the listing below shows: what the
 // hero counts and times
@@ -331,7 +335,7 @@ watch(
   [() => itemDetails.value?.uri, needsFullArtist],
   ([uri], [previousUri]) => {
     if (uri !== previousUri) {
-      document.querySelector(".content-section")?.scrollTo({ top: 0 });
+      startAtTop();
       fullArtist.value = undefined;
     }
     if (needsFullArtist.value && fullArtist.value === undefined) {
