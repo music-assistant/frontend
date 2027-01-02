@@ -197,6 +197,14 @@ vi.mock("@/composables/userPreferences", async () => {
         }),
       setPreference: state.setPreferenceSpy,
     }),
+    updateUserPreferences: async (
+      change: (current: Record<string, unknown>) => Record<string, unknown>,
+    ) => {
+      for (const [key, value] of Object.entries(change(state.prefs))) {
+        if (value !== state.prefs[key]) state.setPreferenceSpy(key, value);
+      }
+      return true;
+    },
   };
 });
 
@@ -826,6 +834,58 @@ describe("CommandCenter", () => {
     expect(wrapper.text()).toContain("five");
     expect(wrapper.text()).not.toContain("six");
     expect(wrapper.text()).not.toContain("seven");
+
+    wrapper.unmount();
+  });
+
+  it("removes a recent search without running it or closing", async () => {
+    state.prefs["search.recent"] = ["queen", "abba"];
+    const wrapper = mountPalette();
+    useCommandCenter().open();
+    await flushPromises();
+
+    await wrapper
+      .get('button[aria-label="recent_search_remove_shortcut(queen)"]')
+      .trigger("click");
+    await flushPromises();
+
+    expect(wrapper.text()).not.toContain("queen");
+    expect(wrapper.text()).toContain("abba");
+    expect(state.searchSpy).not.toHaveBeenCalled();
+    expect(wrapper.find('[data-testid="command-center"]').exists()).toBe(true);
+
+    wrapper.unmount();
+  });
+
+  it("removes the highlighted recent search with shift and delete", async () => {
+    state.prefs["search.recent"] = ["queen", "abba", "muse"];
+    const wrapper = mountWithRealList();
+    useCommandCenter().open();
+    await flushPromises();
+    const searchBox = wrapper.get('[data-slot="command-input"]');
+    const highlighted = () => wrapper.get("[data-highlighted]").text();
+    const pressWithShift = async (key: string, repeat = false) => {
+      await searchBox.trigger("keydown", { key, shiftKey: true, repeat });
+      await flushPromises();
+    };
+    await searchBox.trigger("keydown", { key: "ArrowDown" });
+    expect(highlighted()).toBe("abba");
+
+    await pressWithShift("Delete");
+    // the key is still held down
+    await pressWithShift("Delete", true);
+    expect(state.prefs["search.recent"]).toEqual(["queen", "muse"]);
+    expect(highlighted()).toBe("muse");
+
+    // the delete key of a Mac
+    await pressWithShift("Backspace");
+    expect(state.prefs["search.recent"]).toEqual(["queen"]);
+    expect(highlighted()).toBe("queen");
+
+    // now it is for the text in the box
+    await searchBox.setValue("q");
+    await pressWithShift("Backspace");
+    expect(state.prefs["search.recent"]).toEqual(["queen"]);
 
     wrapper.unmount();
   });
