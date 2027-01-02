@@ -101,7 +101,7 @@ describe("ThemeLanguageCard", () => {
       wrapper
         .findAll('[role="radio"]')
         .map((radio) => radio.attributes("value")),
-    ).toEqual(["auto", "light", "dark"]);
+    ).toEqual(["auto", "light", "dark", "black"]);
     expect(
       wrapper
         .findAll('[data-testid="language-option"]')
