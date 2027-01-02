@@ -6,12 +6,16 @@
  * can be played. Also the subtitle of a slim album mapping, of a podcast
  * episode and of a live source, and the Dolby Atmos mark.
  */
+import ArtworkSpinner from "@/components/ArtworkSpinner.vue";
 import DolbyAtmosLogo from "@/components/DolbyAtmosLogo.vue";
 import ListviewItem from "@/components/ListviewItem.vue";
 import ProviderIcon from "@/components/ProviderIcon.vue";
+import { useResolvingItems } from "@/composables/useResolvingItems";
+import { useStartingItems } from "@/composables/useStartingItems";
 import {
   handleMediaItemClick,
   handleMenuBtnClick,
+  handlePlayBtnClick,
 } from "@/helpers/media_item_actions";
 import TouchEvents from "@/plugins/touchEvents";
 import {
@@ -92,9 +96,22 @@ const release = (overrides: Partial<Album> = {}) =>
     ...overrides,
   });
 
-function mountRow(item: MediaItemType, isAvailable = true) {
+// a screen that hovers, or a touch screen where nothing does
+function onScreen(touch: boolean) {
+  vi.stubGlobal("matchMedia", (query: string) => ({
+    matches: touch && query === "(hover: none)",
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+  }));
+}
+
+function mountRow(
+  item: MediaItemType,
+  isAvailable = true,
+  albumTrackView = false,
+) {
   return mount(ListviewItem, {
-    props: { item, isSelected: false, isAvailable },
+    props: { item, isSelected: false, isAvailable, albumTrackView },
     global: {
       plugins: [TouchEvents],
       mocks: {
@@ -103,6 +120,8 @@ function mountRow(item: MediaItemType, isAvailable = true) {
     },
   });
 }
+
+afterEach(() => vi.unstubAllGlobals());
 
 it("opens a folder menu at the context-menu position", async () => {
   const folder = {
@@ -131,6 +150,106 @@ it("opens a folder menu at the context-menu position", async () => {
     undefined,
   );
 });
+
+it.each([
+  {
+    where: "the play button",
+    touch: false,
+    item: track(),
+    slot: ".listitem-media-thumb.is-starting .listitem-play-blue",
+  },
+  {
+    where: "the play button of a touch screen",
+    touch: true,
+    item: album(),
+    slot: ".listitem-mobile-play",
+  },
+  {
+    where: "the artwork where a tap plays it",
+    touch: true,
+    item: track(),
+    slot: ".listitem-media-thumb",
+  },
+])(
+  "shows the progress of an item that is starting on $where",
+  async ({ touch, item, slot }) => {
+    onScreen(touch);
+    const wrapper = mountRow(item);
+    const done = useStartingItems().markStarting([item.uri]);
+    await nextTick();
+    expect(wrapper.attributes("aria-busy")).toBe("true");
+    expect(wrapper.find(`${slot} .animate-spin`).exists()).toBe(true);
+    expect(wrapper.findAll(".animate-spin")).toHaveLength(1);
+
+    done();
+    await nextTick();
+    expect(wrapper.find(".animate-spin").exists()).toBe(false);
+  },
+);
+
+it("shows the progress of an item that is opening on its artwork", async () => {
+  const item = album();
+  const wrapper = mountRow(item);
+  const opened = Promise.withResolvers<void>();
+  const opening = useResolvingItems().markResolving(item.uri, opened.promise);
+  await nextTick();
+  expect(wrapper.findComponent(ArtworkSpinner).exists()).toBe(true);
+  expect(wrapper.find(".listitem-play-blue").exists()).toBe(false);
+
+  opened.resolve();
+  await opening;
+  await nextTick();
+  expect(wrapper.findComponent(ArtworkSpinner).exists()).toBe(false);
+  expect(wrapper.find(".listitem-play-blue").exists()).toBe(true);
+});
+
+it.each([
+  { screen: "mouse", touch: false, slot: ".track-number-play.is-starting" },
+  { screen: "touch", touch: true, slot: ".track-number" },
+])(
+  "shows progress in place of the number of an album track ($screen)",
+  async ({ touch, slot }) => {
+    onScreen(touch);
+    const item = track({ track_number: 3 });
+    const wrapper = mountRow(item, true, true);
+    expect(wrapper.find(".animate-spin").exists()).toBe(false);
+
+    const done = useStartingItems().markStarting([item.uri]);
+    await nextTick();
+    expect(wrapper.find(`${slot} .animate-spin`).exists()).toBe(true);
+
+    done();
+    await nextTick();
+    expect(wrapper.find(".animate-spin").exists()).toBe(false);
+    expect(wrapper.find(".track-number").text()).toBe("3");
+  },
+);
+
+it.each([
+  { screen: "mouse", touch: false, play: ".listitem-media-thumb" },
+  { screen: "touch", touch: true, play: ".listitem-mobile-play" },
+])(
+  "takes a press on play without playing or opening an item that is starting ($screen)",
+  async ({ touch, play }) => {
+    onScreen(touch);
+    vi.mocked(handlePlayBtnClick).mockClear();
+    vi.mocked(handleMediaItemClick).mockClear();
+    const item = album();
+    const wrapper = mountRow(item);
+    await nextTick();
+    const done = useStartingItems().markStarting([item.uri]);
+    await nextTick();
+
+    await wrapper.get(play).trigger("click");
+    expect(handlePlayBtnClick).not.toHaveBeenCalled();
+    expect(handleMediaItemClick).not.toHaveBeenCalled();
+
+    done();
+    await nextTick();
+    await wrapper.get(play).trigger("click");
+    expect(handlePlayBtnClick).toHaveBeenCalledOnce();
+  },
+);
 
 describe("ListviewItem interactions", () => {
   beforeAll(() => {

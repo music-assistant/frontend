@@ -41,7 +41,6 @@ import { computed, type HTMLAttributes } from "vue";
 /** How strongly a tile stands out: `active` is also tinted. */
 export type SpeakerTileTone = "neutral" | "emphasis" | "active";
 
-// a ring, because Vuetify's own .border class decides the border colour
 const TONE_CLASS: Record<SpeakerTileTone, string> = {
   neutral: "",
   emphasis: "ring-1 ring-primary",

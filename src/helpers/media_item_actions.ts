@@ -1,10 +1,15 @@
 // Shared handlers for the click/play/menu interactions on a media item,
 // dispatching to the details views and the item context menu.
 import { clickPlaysItem, readClickSetting } from "@/composables/clickActions";
+import { useStartingItems } from "@/composables/useStartingItems";
 import { detailRoute } from "@/helpers/author_narrator";
 import { browseRoute } from "@/helpers/browse_path";
 import { openExternalItem } from "@/helpers/open_external_item";
-import { playMedia, reportPlayError } from "@/helpers/play_media";
+import {
+  playMedia,
+  playMediaFrom,
+  reportPlayError,
+} from "@/helpers/play_media";
 import {
   showContextMenuForMediaItem,
   showPlayMenuForMediaItem,
@@ -35,6 +40,7 @@ const PLAY_ACTION_PLAY_TRACK = "play_track";
  * playlist follows the configured play action: continue from that track, or
  * play only the track itself. tracksSortBy is the order the item's own tracks
  * are shown in, so an album or playlist played from its page plays that way.
+ * A repeated click on an item that is still starting does nothing.
  */
 export const handlePlayBtnClick = async function (
   item: MediaItemTypeOrItemMapping | MediaItemTypeOrItemMapping[],
@@ -51,6 +57,8 @@ export const handlePlayBtnClick = async function (
 ) {
   // we show the play menu for the item once (if playerTip has not been dismissed)
   if (!forceMenu && store.activePlayer?.available) {
+    const { isStarting, markStarting } = useStartingItems();
+    if (!Array.isArray(item) && isStarting(item.uri)) return;
     if (
       !Array.isArray(item) &&
       item.media_type == MediaType.TRACK &&
@@ -60,20 +68,24 @@ export const handlePlayBtnClick = async function (
     ) {
       // special case: playing a track within a playlist/album - continue from
       // there, unless the user configured the play button to play just the track
+      // mark it before reading that setting, so a second press meanwhile is ignored
+      const clearStarting = markStarting([item.uri]);
       const playAction = await readClickSetting(
         parentItem.media_type == MediaType.PLAYLIST
           ? "default_play_action_playlist_track"
           : "default_play_action_album_track",
       );
+      clearStarting();
       if (playAction != PLAY_ACTION_PLAY_TRACK) {
-        playMedia(parentItem.uri, undefined, {
-          start_item: item.item_id,
-          ...(sortField
+        playMediaFrom(
+          parentItem.uri,
+          item,
+          sortField
             ? { sort_field: sortField, sort_direction: sortDirection }
             : sortBy
               ? { sort_by: sortBy }
-              : {}),
-        });
+              : {},
+        );
         return;
       }
     }

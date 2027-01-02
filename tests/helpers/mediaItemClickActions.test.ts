@@ -88,11 +88,15 @@ vi.mock("vue-sonner", () => ({
   toast: { error: vi.fn() },
 }));
 
+import { useStartingItems } from "@/composables/useStartingItems";
 import {
   handleMediaItemClick,
   handlePlayBtnClick,
 } from "@/helpers/media_item_actions";
-import { showContextMenuForMediaItem } from "@/layouts/default/ItemContextMenu.vue";
+import {
+  showContextMenuForMediaItem,
+  showPlayMenuForMediaItem,
+} from "@/layouts/default/ItemContextMenu.vue";
 import { authManager } from "@/plugins/auth";
 import { album } from "../fixtures/album";
 import { artist } from "../fixtures/artist";
@@ -121,6 +125,60 @@ beforeEach(() => {
   vi.mocked(authManager.hasScope).mockImplementation(
     scopeChecker(BUILTIN_ROLE_SCOPES.user),
   );
+});
+
+describe("handlePlayBtnClick while an item is still starting", () => {
+  const otherTrack = track({
+    item_id: "track2",
+    name: "Track 2",
+    uri: "library://track/track2",
+  });
+
+  it("ignores another press on that item and plays any other", async () => {
+    const { promise, resolve } = Promise.withResolvers<void>();
+    mockPlayMedia.mockReturnValue(promise);
+
+    await handlePlayBtnClick(playedTrack, 0, 0);
+    await handlePlayBtnClick(playedTrack, 0, 0);
+    expect(mockPlayMedia.mock.calls).toEqual([[playedTrack]]);
+
+    await handlePlayBtnClick(otherTrack, 0, 0);
+    expect(mockPlayMedia).toHaveBeenLastCalledWith(otherTrack);
+
+    resolve();
+    await promise;
+    await handlePlayBtnClick(playedTrack, 0, 0);
+    expect(mockPlayMedia).toHaveBeenCalledTimes(3);
+  });
+
+  it("ignores another press while the play action is still being read", async () => {
+    const { promise, resolve } = Promise.withResolvers<string>();
+    mockGetCoreConfigValue.mockReturnValue(promise);
+    const { isStarting } = useStartingItems();
+
+    const firstPress = handlePlayBtnClick(playedTrack, 0, 0, parentAlbum);
+    const secondPress = handlePlayBtnClick(playedTrack, 0, 0, parentAlbum);
+    expect(isStarting(playedTrack.uri)).toBe(true);
+
+    resolve("play_from_here");
+    await Promise.all([firstPress, secondPress]);
+    expect(mockPlayMedia).toHaveBeenCalledOnce();
+
+    await vi.waitFor(() => expect(isStarting(playedTrack.uri)).toBe(false));
+  });
+
+  it("still opens its play menu", async () => {
+    const { promise, resolve } = Promise.withResolvers<void>();
+    mockPlayMedia.mockReturnValue(promise);
+    vi.mocked(showPlayMenuForMediaItem).mockResolvedValue(undefined);
+
+    await handlePlayBtnClick(playedTrack, 0, 0);
+    await handlePlayBtnClick(playedTrack, 0, 0, undefined, true);
+
+    expect(showPlayMenuForMediaItem).toHaveBeenCalledOnce();
+    resolve();
+    await promise;
+  });
 });
 
 describe("handlePlayBtnClick honours default_play_action_*_track", () => {

@@ -43,12 +43,12 @@
              rows lay themselves out against this @container -->
         <div v-if="viewMode === 'list'" class="@container">
           <div
-            class="overflow-hidden rounded-(--radius-lg) border-[1px] border-border @4xl:grid @4xl:gap-x-4"
+            class="overflow-hidden rounded-(--radius-lg) border border-border @4xl:grid @4xl:gap-x-4"
             :class="listColumnsClass"
           >
             <div
               v-if="columns.offers || columns.access"
-              class="hidden h-9 items-center border-b-[1px] border-border bg-muted/50 px-4 text-xs font-medium text-muted-foreground @4xl:col-span-full @4xl:grid @4xl:grid-cols-subgrid"
+              class="hidden h-9 items-center border-b border-border bg-muted/50 px-4 text-xs font-medium text-muted-foreground @4xl:col-span-full @4xl:grid @4xl:grid-cols-subgrid"
               aria-hidden="true"
               data-testid="provider-columns"
             >
@@ -73,7 +73,7 @@
         <template v-else>
           <div
             v-if="index === 0 && $slots.leading"
-            class="rounded-(--radius-lg) border-[1px] border-border"
+            class="rounded-(--radius-lg) border border-border"
           >
             <slot name="leading" />
           </div>

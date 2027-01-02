@@ -8,26 +8,17 @@ import { gzip } from "node:zlib";
 import path from "path";
 import { defineConfig, type Plugin } from "vite";
 import { VitePWA } from "vite-plugin-pwa";
-import vuetify, { transformAssetUrls } from "vite-plugin-vuetify";
 import webfontDownload from "vite-plugin-webfont-dl";
 
 // https://vitejs.dev/config/
 export default defineConfig({
   base: "./",
   plugins: [
-    vue({
-      template: { transformAssetUrls },
-    }),
+    vue(),
     tailwindcss(),
     webfontDownload([
       "https://fonts.googleapis.com/css?family=Roboto:100,300,400,500,700,900&display=swap",
     ]),
-    vuetify({
-      autoImport: true,
-      styles: {
-        configFile: "src/styles/settings.scss",
-      },
-    }),
     VitePWA({
       strategies: "injectManifest",
       srcDir: "public",
@@ -81,10 +72,6 @@ export default defineConfig({
     port: 3000,
     host: true,
   },
-  optimizeDeps: {
-    // Avoid dev reloads on new vuetify imports. VOverflowBtn has no CSS.
-    include: ["vuetify/components/!(VOverflowBtn)", "vuetify/directives/*"],
-  },
   build: {
     outDir: "./music_assistant_frontend",
     // Vite's defaults with Chrome 92 for older Cast receivers, which lack range media queries
@@ -98,7 +85,6 @@ export default defineConfig({
             {
               name(id) {
                 if (id.includes("node_modules")) {
-                  if (id.includes("vuetify")) return "vuetify";
                   if (id.includes("vue-i18n") || id.includes("@intlify"))
                     return "vue-i18n";
                   if (id.includes("vue-router")) return "vue-router";
@@ -108,11 +94,6 @@ export default defineConfig({
                   if (id.includes("lucide")) return "lucide";
                   if (id.includes("colorthief") || id.includes("color/"))
                     return "color";
-                  if (
-                    id.includes("@mdi/js") ||
-                    id.includes("material-design-icons")
-                  )
-                    return "mdi";
                   if (id.includes("marked")) return "marked";
                   if (id.includes("qrcode")) return "qrcode";
                   if (id.includes("butterchurn-presets"))

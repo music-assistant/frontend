@@ -1,11 +1,14 @@
+import {
+  Combobox,
+  ComboboxAnchor,
+  ComboboxInput,
+} from "@/components/ui/combobox";
 import { Select, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useEscapeBack } from "@/composables/useEscapeBack";
 import { store } from "@/plugins/store";
 import { enableAutoUnmount, mount } from "@vue/test-utils";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { h, ref, type VNode } from "vue";
-import { createVuetify } from "vuetify";
-import { VAutocomplete, VSelect } from "vuetify/components";
 
 vi.mock("@/plugins/store", () => ({
   store: {
@@ -55,15 +58,13 @@ function escapeFrom(field: () => VNode, focusSelector: string) {
         return field;
       },
     },
-    { attachTo: document.body, global: { plugins: [createVuetify()] } },
+    { attachTo: document.body },
   );
   const focused = document.querySelector<HTMLElement>(focusSelector)!;
   focused.focus();
   expect(document.activeElement).toBe(focused);
   // no list is open, so only the field itself can claim Escape
-  expect(document.querySelector('.v-overlay--active, [role="listbox"]')).toBe(
-    null,
-  );
+  expect(document.querySelector('[role="listbox"]')).toBe(null);
   escape(focused);
   return back;
 }
@@ -110,14 +111,6 @@ describe("useEscapeBack", () => {
 
   it("goes back from a select whose list is closed, as after picking from it", () => {
     const back = escapeFrom(
-      () => h(VSelect, { items: ["A", "B"], modelValue: "B" }),
-      ".v-select input",
-    );
-    expect(back).toHaveBeenCalledOnce();
-  });
-
-  it("goes back from a reka select whose list is closed", () => {
-    const back = escapeFrom(
       () =>
         h(Select, { modelValue: "b" }, () =>
           h(SelectTrigger, () => h(SelectValue)),
@@ -127,10 +120,10 @@ describe("useEscapeBack", () => {
     expect(back).toHaveBeenCalledOnce();
   });
 
-  it("leaves Escape to an autocomplete, which takes typing", () => {
+  it("leaves Escape to a combobox, which takes typing", () => {
     const back = escapeFrom(
-      () => h(VAutocomplete, { items: ["A", "B"] }),
-      ".v-autocomplete input",
+      () => h(Combobox, () => h(ComboboxAnchor, () => h(ComboboxInput))),
+      '[data-slot="combobox-input"]',
     );
     expect(back).not.toHaveBeenCalled();
   });
@@ -142,7 +135,6 @@ describe("useEscapeBack", () => {
     'role="listbox"',
     'data-slot="popover-content" data-state="open"',
     'data-slot="tooltip-content" data-state="delayed-open"',
-    'class="v-overlay--active"',
   ])(
     "protects active overlay %s, including synchronous dismissal",
     (attributes) => {

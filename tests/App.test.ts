@@ -311,22 +311,6 @@ vi.mock("@/plugins/i18n", async () => {
   };
 });
 
-vi.mock("@vueuse/core", () => ({
-  useColorMode: () => ({ value: "auto" }),
-}));
-
-vi.mock("vuetify", () => ({
-  useTheme: () => ({
-    change: vi.fn(),
-    themes: {
-      value: {
-        light: { colors: { background: "#f5f5f5" } },
-        dark: { colors: { background: "#181818" } },
-      },
-    },
-  }),
-}));
-
 vi.mock("vue-router", async () => {
   const { shallowReactive } =
     await vi.importActual<typeof import("vue")>("vue");
@@ -463,9 +447,6 @@ describe("App initialization", () => {
       configurable: true,
       value: vi.fn().mockReturnValue({
         addEventListener: vi.fn(),
-        // The theme composable keeps its "auto" listener in module state for
-        // the whole file, so a later mount on a fixed theme unregisters it
-        // against the MediaQueryList an earlier test handed out.
         removeEventListener: vi.fn(),
         matches: false,
       }),

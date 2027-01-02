@@ -1,7 +1,5 @@
 <template>
-  <!-- Fills the screen by itself, as the page shows outside the app layout.
-       Margins that change on a phone are arbitrary values here: a class like
-       mb-6 is also one of Vuetify, whose rule beats the phone variant. -->
+  <!-- Fills the screen by itself, as the page shows outside the app layout. -->
   <div class="h-dvh bg-background text-foreground">
     <!-- A class and not v-show: the display utilities are !important and beat
          its inline style -->
@@ -16,17 +14,17 @@
           class="block rounded-[24px] p-8 shadow-xl max-[500px]:p-5"
           data-testid="login-card"
         >
-          <header class="mb-[1.5rem] text-center max-[500px]:mb-4">
+          <header class="mb-6 text-center max-[500px]:mb-4">
             <img
               src="@/assets/icon.svg"
               alt="Music Assistant"
-              class="mb-[1rem] inline-block size-20 max-[500px]:mb-3 max-[500px]:size-15"
+              class="mb-4 inline-block size-20 max-[500px]:mb-3 max-[500px]:size-15"
             />
             <h1 class="text-2xl font-bold max-[500px]:text-xl/8">
               Music Assistant
             </h1>
             <p
-              class="mt-[0.5rem] text-sm/[1.5] text-muted-foreground max-[500px]:mt-1 max-[500px]:text-[0.8125rem]/[1.5]"
+              class="mt-2 text-sm/[1.5] text-muted-foreground max-[500px]:mt-1 max-[500px]:text-[0.8125rem]/[1.5]"
             >
               Your Music, Your Way
             </p>
@@ -35,7 +33,7 @@
           <slot />
         </Card>
 
-        <footer class="mt-[1.5rem] text-center max-[500px]:mt-4">
+        <footer class="mt-6 text-center max-[500px]:mt-4">
           <!-- inline flow on a phone, so a wrapped line keeps the icon at its
                start rather than on a line of its own -->
           <a
@@ -48,7 +46,7 @@
               class="ohf-icon h-4 shrink-0 bg-current max-[500px]:inline-block max-[500px]:h-3.5 max-[500px]:align-middle"
               aria-hidden="true"
             ></span>
-            <span class="ml-[4px] max-[500px]:ml-[3px]"
+            <span class="ml-1 max-[500px]:ml-[3px]"
               >Music Assistant is a product from the Open Home Foundation</span
             >
           </a>

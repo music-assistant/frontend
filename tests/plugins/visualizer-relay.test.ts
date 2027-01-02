@@ -267,6 +267,31 @@ describe("VisualizerRelayClient frames", () => {
     expect(onStream.mock.calls).toEqual([[44100], [48000], [null]]);
   });
 
+  it("tells what is known of the track, and how long ago it started", () => {
+    const onTrack = vi.fn();
+    open({ onTrack }, ["track"]);
+    const startUs = performance.now() * 1000 + CLOCK_OFFSET_US;
+    receive({
+      type: "track",
+      payload: { start_us: startUs, duration: 200, energy: [255] },
+    });
+    expect(onTrack).toHaveBeenCalledOnce();
+    expect(onTrack).toHaveBeenCalledWith(
+      expect.objectContaining({
+        startUs,
+        duration: 200,
+        bpm: null,
+        energy: Float32Array.of(1),
+      }),
+    );
+
+    vi.advanceTimersByTime(1500);
+    expect(client.secondsSince(startUs)).toBeNull();
+    synchronize();
+    expect(client.secondsSince(startUs)).toBeCloseTo(1.5);
+    expect(client.secondsSince(startUs + 2_000_000)).toBeCloseTo(-0.5);
+  });
+
   it("tells when the connection drops, and not when it is closed", () => {
     const onStream = vi.fn();
     const socket = open({ onStream });

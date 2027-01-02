@@ -9,11 +9,10 @@
     :data-art="art"
     data-testid="catalog-art"
   >
-    <!-- border-[1px] rather than border, which Vuetify colours over -->
     <span
       v-for="ring in RINGS"
       :key="ring"
-      class="pointer-events-none absolute top-[12%] left-[88%] aspect-square -translate-1/2 rounded-full border-[1px]"
+      class="pointer-events-none absolute top-[12%] left-[88%] aspect-square -translate-1/2 rounded-full border"
       :class="[ring, RING_CLASS[art]]"
       aria-hidden="true"
     ></span>

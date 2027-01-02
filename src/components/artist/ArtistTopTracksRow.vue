@@ -38,7 +38,7 @@
             :class="{
               'artist-top-tracks__track--playing': isNowPlaying(track),
             }"
-            :aria-busy="isResolving(track.uri) || undefined"
+            :aria-busy="isBusy(track) || undefined"
             role="button"
             tabindex="0"
             @click.capture="swallowClickAfterTrackHold"
@@ -63,10 +63,11 @@
                 spinner-class="size-4"
               />
               <RowPlayButton
-                v-if="canPlay(track)"
+                v-if="canPlay(track) && !isResolving(track.uri)"
                 overlay
+                :item="track"
                 :label="playLabel(track)"
-                :disabled="playActionInProgress"
+                :starting="isStarting(track.uri)"
                 @click="(e: MouseEvent) => onPlayClick(e, track)"
               />
             </span>
@@ -89,10 +90,10 @@
               formatDuration(track.duration)
             }}</span>
             <RowPlayButton
-              v-if="canPlay(track)"
+              v-if="canPlay(track) && !isResolving(track.uri)"
               :item="track"
               :label="playLabel(track)"
-              :disabled="playActionInProgress"
+              :starting="isStarting(track.uri)"
               @click="(e: MouseEvent) => onPlayClick(e, track)"
             />
             <button
@@ -140,8 +141,8 @@ import {
   getEventPosition,
   useHoldToOpenMenu,
 } from "@/composables/useHoldToOpenMenu";
-import { usePlayActionInProgress } from "@/composables/usePlayActionInProgress";
 import { useResolvingItems } from "@/composables/useResolvingItems";
+import { useStartingItems } from "@/composables/useStartingItems";
 import {
   handleMediaItemClick,
   handleMenuBtnClick,
@@ -227,9 +228,10 @@ const {
   swallowClickAfterHold: swallowClickAfterTrackHold,
 } = useHoldToOpenMenu<[Track]>((evt, track) => onTrackMenu(evt, track));
 
-const playActionInProgress = usePlayActionInProgress();
-
 const { isResolving } = useResolvingItems();
+const { isStarting } = useStartingItems();
+const isBusy = (track: Track) =>
+  isResolving(track.uri) || isStarting(track.uri);
 
 // a track that is not available has nothing to play, whatever its flag says;
 // an external track is looked up when played

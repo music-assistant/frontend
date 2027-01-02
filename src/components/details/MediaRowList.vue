@@ -18,6 +18,7 @@
           v-hold="(e: Event) => onItemHold(e, item)"
           class="media-rows__row group"
           :class="{ 'media-rows__row--playing': isNowPlaying(item) }"
+          :aria-busy="isStarting(item.uri) || undefined"
           role="button"
           tabindex="0"
           @click.capture="swallowClickAfterItemHold"
@@ -37,8 +38,9 @@
             <RowPlayButton
               v-if="canPlay(item)"
               overlay
+              :item="item"
               :label="playLabel(item)"
-              :disabled="playActionInProgress"
+              :starting="isStarting(item.uri)"
               @click="(e: MouseEvent) => onPlayClick(e, item)"
             />
           </span>
@@ -91,7 +93,7 @@
             v-if="canPlay(item)"
             :item="item"
             :label="playLabel(item)"
-            :disabled="playActionInProgress"
+            :starting="isStarting(item.uri)"
             @click="(e: MouseEvent) => onPlayClick(e, item)"
           />
           <button
@@ -132,7 +134,7 @@ import {
   getEventPosition,
   useHoldToOpenMenu,
 } from "@/composables/useHoldToOpenMenu";
-import { usePlayActionInProgress } from "@/composables/usePlayActionInProgress";
+import { useStartingItems } from "@/composables/useStartingItems";
 import { canHoldFavorite } from "@/helpers/favorites";
 import {
   handleMediaItemClick,
@@ -222,7 +224,7 @@ const {
   swallowClickAfterHold: swallowClickAfterItemHold,
 } = useHoldToOpenMenu<[RowItem]>((evt, item) => onItemMenu(evt, item));
 
-const playActionInProgress = usePlayActionInProgress();
+const { isStarting } = useStartingItems();
 
 // an item that is not available has nothing to play, whatever its flag says
 const canPlay = (item: RowItem) => item.is_playable && itemIsAvailable(item);

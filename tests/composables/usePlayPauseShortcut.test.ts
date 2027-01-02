@@ -11,7 +11,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { playerQueue } from "../fixtures/playerQueue";
 
 vi.mock("@/plugins/api", () => {
-  const api = { playerCommandPlayPause: vi.fn(), playerCommandStop: vi.fn() };
+  const api = {
+    queues: {},
+    playerCommandPlayPause: vi.fn(),
+    playerCommandStop: vi.fn(),
+  };
   return { api, default: api };
 });
 
@@ -40,6 +44,17 @@ function player(overrides: Record<string, unknown> = {}): Player {
   } as unknown as Player;
 }
 
+/** The queue of the player while it starts a track. */
+function loadingQueue(): PlayerQueue {
+  const queue = playerQueue({
+    queue_id: "player-1",
+    items: 1,
+    extra_attributes: { play_action_in_progress: true },
+  });
+  api.queues = { "player-1": queue };
+  return queue;
+}
+
 function space(target?: HTMLElement) {
   const event = new KeyboardEvent("keydown", {
     key: " ",
@@ -51,8 +66,13 @@ function space(target?: HTMLElement) {
 
 enableAutoUnmount(afterEach);
 
+afterEach(() => {
+  vi.useRealTimers();
+});
+
 beforeEach(() => {
   vi.clearAllMocks();
+  api.queues = {};
   state.storeMock.dialogActive = false;
   state.storeMock.showPlayersMenu = false;
   state.storeMock.activePlayer = undefined;
@@ -148,17 +168,27 @@ describe("usePlayPauseShortcut", () => {
     el.remove();
   });
 
-  it("ignores Space while a play action is still in flight", () => {
+  it("ignores Space right after a play action started", () => {
     state.storeMock.activePlayer = player();
     // otherwise playable, so the in-flight flag is the only thing stopping it
-    state.storeMock.activePlayerQueue = playerQueue({
-      items: 1,
-      extra_attributes: { play_action_in_progress: true },
-    });
+    state.storeMock.activePlayerQueue = loadingQueue();
     mountShortcut();
 
     space();
 
+    expect(playerCommandPlayPause).not.toHaveBeenCalled();
+  });
+
+  it("stops a track that still loads", () => {
+    vi.useFakeTimers();
+    state.storeMock.activePlayer = player();
+    state.storeMock.activePlayerQueue = loadingQueue();
+    mountShortcut();
+    vi.runAllTimers();
+
+    space();
+
+    expect(playerCommandStop).toHaveBeenCalledWith("player-1");
     expect(playerCommandPlayPause).not.toHaveBeenCalled();
   });
 

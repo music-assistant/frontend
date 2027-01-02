@@ -12,7 +12,8 @@ import {
 import type { MusicAssistantApi } from "@/plugins/api";
 import { store } from "@/plugins/store";
 import { mount } from "@vue/test-utils";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { nextTick } from "vue";
 import { player } from "../fixtures/player";
 
 const { activeSource, apiMock, emitContextMenu, hasScope } = vi.hoisted(() => ({
@@ -31,6 +32,7 @@ const { activeSource, apiMock, emitContextMenu, hasScope } = vi.hoisted(() => ({
     >,
     playerCommandPlayPause:
       vi.fn<MusicAssistantApi["playerCommandPlayPause"]>(),
+    playerCommandStop: vi.fn<MusicAssistantApi["playerCommandStop"]>(),
     playerCommandPowerToggle:
       vi.fn<MusicAssistantApi["playerCommandPowerToggle"]>(),
   },
@@ -254,7 +256,7 @@ function mountPlayerCard(
         PlayerIcon: {
           template: '<span class="player-icon" />',
         },
-        Spinner: {
+        CometSpinner: {
           template: '<span class="spinner" />',
         },
         VolumeControl: VolumeControlStub,
@@ -264,7 +266,12 @@ function mountPlayerCard(
 }
 
 describe("PlayerCard", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   beforeEach(() => {
+    vi.clearAllMocks();
     apiMock.players = {};
     apiMock.queues = {};
     activeSource.can_play_pause = true;
@@ -839,6 +846,43 @@ describe("PlayerCard", () => {
     );
 
     expect(wrapper.find('[aria-label="pause"]').exists()).toBe(true);
+  });
+
+  it.each([
+    ["its own queue", "player"],
+    ["the queue of the player it is grouped with", "leader"],
+  ])("stops a track that still loads on %s", async (_name, queueId) => {
+    vi.useFakeTimers();
+    apiMock.queues = {
+      [queueId]: { extra_attributes: { play_action_in_progress: true } },
+    };
+    const wrapper = mountPlayerCard(
+      createPlayer({ player_id: "player", active_source: queueId }),
+    );
+    const play = wrapper.get('[aria-label="play"]');
+    expect(play.attributes("disabled")).toBeDefined();
+
+    vi.runAllTimers();
+    await nextTick();
+
+    expect(wrapper.find(".spinner").exists()).toBe(true);
+    await wrapper.get('[aria-label="stop_playback"]').trigger("click");
+    expect(apiMock.playerCommandStop).toHaveBeenCalledWith("player");
+    expect(apiMock.playerCommandPlayPause).not.toHaveBeenCalled();
+  });
+
+  it("stops a track that still loads behind a source that can't pause", async () => {
+    vi.useFakeTimers();
+    activeSource.can_play_pause = false;
+    apiMock.queues = {
+      player: { extra_attributes: { play_action_in_progress: true } },
+    };
+    const wrapper = mountPlayerCard(createPlayer({ player_id: "player" }));
+    vi.runAllTimers();
+    await nextTick();
+
+    await wrapper.get('[aria-label="stop_playback"]').trigger("click");
+    expect(apiMock.playerCommandStop).toHaveBeenCalledWith("player");
   });
 
   it("puts a filled play-action slot in place of play/pause", () => {

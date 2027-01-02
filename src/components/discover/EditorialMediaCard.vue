@@ -4,7 +4,7 @@
     class="ed-card ma-tap"
     role="button"
     tabindex="0"
-    :aria-busy="resolving || undefined"
+    :aria-busy="opening || starting || undefined"
     :class="{
       'ed-card--unavailable': !isAvailable && !notInLibrary,
       'ed-card--not-in-library': unmatched,
@@ -68,7 +68,11 @@
         <ClockFading v-else :size="16" />
       </span>
       <slot name="art-overlay" />
-      <ArtworkSpinner v-if="resolving" spinner-class="size-8" />
+      <!-- a touch screen has no play button to show progress on -->
+      <ArtworkSpinner
+        v-if="opening || (starting && isTouch)"
+        spinner-class="size-8"
+      />
       <div
         v-if="showCheckboxes"
         class="ed-card__select"
@@ -95,8 +99,15 @@
       <div class="ed-card__sub">
         <slot name="subtitle">{{ subtitle }}</slot>
       </div>
-      <span v-if="showPlay" class="ed-card__play" @click.stop="onPlay">
+      <span
+        v-if="showPlay && !opening"
+        class="ed-card__play"
+        :class="{ 'ed-card__play--starting': starting }"
+        @click.stop="onPlay"
+      >
+        <Spinner v-if="starting" class="size-5" />
         <Play
+          v-else
           :size="18"
           fill="currentColor"
           :stroke-width="0"
@@ -119,9 +130,11 @@ import {
 } from "@/components/discover/editorialArtwork";
 import NowPlayingBadge from "@/components/NowPlayingBadge.vue";
 import ProviderIcon from "@/components/ProviderIcon.vue";
+import { Spinner } from "@/components/ui/spinner";
 import { audioSourceSubtitle } from "@/composables/useLiveSources";
 import { useProviderIcon } from "@/composables/useProviderIcon";
 import { useResolvingItems } from "@/composables/useResolvingItems";
+import { useStartingItems } from "@/composables/useStartingItems";
 import { collectionLabelKey } from "@/helpers/collection";
 import {
   handleMediaItemClick,
@@ -156,6 +169,7 @@ import {
   type Track,
 } from "@/plugins/api/interfaces";
 import { Check, ClockFading, Play } from "@lucide/vue";
+import { useMediaQuery } from "@vueuse/core";
 import { computed, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import MediaCollectionThumb from "../MediaCollectionThumb.vue";
@@ -168,7 +182,6 @@ interface Props {
   isSelected?: boolean;
   showCheckboxes?: boolean;
   isPlaying?: boolean;
-  disablePlayButton?: boolean;
   disabled?: boolean;
   // circular artwork, for artist cards
   round?: boolean;
@@ -185,7 +198,6 @@ const props = withDefaults(defineProps<Props>(), {
   isSelected: false,
   showCheckboxes: false,
   isPlaying: false,
-  disablePlayButton: false,
   disabled: false,
   round: false,
   parentItem: undefined,
@@ -227,7 +239,10 @@ const notInLibrary = computed(() => isExternalItem(props.item));
 const unmatched = computed(() => isUnmatchedExternalItem(props.item));
 
 const { isResolving } = useResolvingItems();
-const resolving = computed(() => isResolving(props.item.uri));
+const { isStarting } = useStartingItems();
+const opening = computed(() => isResolving(props.item.uri));
+const starting = computed(() => isStarting(props.item.uri));
+const isTouch = useMediaQuery("(hover: none)");
 
 // provider entries in the browse root show the provider icon
 const { iconDataUri: providerRootIcon } = useProviderIcon(() =>
@@ -348,7 +363,7 @@ const onHold = (e: TouchEvent) => {
   );
 };
 const onPlay = (e: MouseEvent) => {
-  if (props.showCheckboxes || props.disablePlayButton) return;
+  if (props.showCheckboxes) return;
   handlePlayBtnClick(
     props.item,
     e.clientX,
@@ -511,7 +526,8 @@ const onMenu = (e: MouseEvent) => {
   fill: currentColor;
   stroke: none;
 }
-.ed-card:hover .ed-card__play {
+.ed-card:hover .ed-card__play,
+.ed-card__play--starting {
   opacity: 1;
   pointer-events: auto;
   transform: translateY(0);
@@ -527,7 +543,8 @@ const onMenu = (e: MouseEvent) => {
   left: 50%;
   transform: translate(-50%, -50%) translateY(8px);
 }
-.ed-card--round:hover .ed-card__play {
+.ed-card--round:hover .ed-card__play,
+.ed-card--round .ed-card__play--starting {
   transform: translate(-50%, -50%);
 }
 /* Touch devices: no hover-revealed play button — tap goes straight to the

@@ -559,7 +559,7 @@ const showSavePresetDialog = ref(false);
 const newFilterType = ref(DSPFilterType.PARAMETRIC_EQ);
 const newPresetName = ref("");
 // The app's own definition of a mobile layout, which also covers tablets and
-// the force-mobile setting, rather than Vuetify's width-only breakpoint.
+// the force-mobile setting.
 const mobileLayout = computed(() => store.mobileLayout);
 // on a phone the open stage fills the page, so back returns to the stages first
 useSettingsPageBack(() => {

@@ -12,6 +12,7 @@
       )
     "
     :style="{ gridTemplateColumns: gridTemplate }"
+    :aria-busy="starting || undefined"
     @touchstart.passive="onTouchStart"
     @click="onClick"
     @click.capture="swallowClickAfterHold"
@@ -77,10 +78,11 @@
             alt=""
           />
           <RowPlayButton
-            v-if="showHoverPlay"
+            v-if="showPlay && !showCheckboxes"
             overlay
+            :item="item"
             :label="playButtonLabel"
-            :disabled="disablePlayButton"
+            :starting="starting"
             @click="onPlayClick"
           />
         </div>
@@ -177,7 +179,7 @@
           v-if="showPlay"
           :item="item"
           :label="playButtonLabel"
-          :disabled="disablePlayButton"
+          :starting="starting"
           @click="onPlayClick"
         />
       </div>
@@ -208,6 +210,7 @@ import {
   getEventPosition,
   useHoldToOpenMenu,
 } from "@/composables/useHoldToOpenMenu";
+import { useStartingItems } from "@/composables/useStartingItems";
 import { canHoldFavorite, favoriteState } from "@/helpers/favorites";
 import {
   handleMediaItemClick,
@@ -247,7 +250,6 @@ export interface Props {
   isAvailable?: boolean;
   isPlaying?: boolean;
   showCheckboxes?: boolean;
-  disablePlayButton?: boolean;
   // the handle stays focusable, so a keyboard move keeps its place while an
   // edit of the playlist is held
   reorderDisabled?: boolean;
@@ -261,7 +263,6 @@ const props = withDefaults(defineProps<Props>(), {
   isAvailable: true,
   isPlaying: false,
   showCheckboxes: false,
-  disablePlayButton: false,
   reorderDisabled: false,
   parentItem: undefined,
   sortBy: undefined,
@@ -281,6 +282,9 @@ const gridTemplate = computed(() => trackTableGridTemplate(props.columns));
 
 // the item of the open item menu, or the one used last, keeps the user's place
 const isMenuItem = computed(() => store.contextMenuItemUri === props.item.uri);
+
+const { isStarting } = useStartingItems();
+const starting = computed(() => isStarting(props.item.uri));
 
 const position = computed(
   () => ("position" in props.item && props.item.position) || props.index + 1,
@@ -323,10 +327,6 @@ const isFavorite = computed(() => favoriteState(props.item) === true);
 
 // a row that is not available has nothing to play, whatever its flag says
 const showPlay = computed(() => props.item.is_playable && props.isAvailable);
-
-const showHoverPlay = computed(
-  () => showPlay.value && !isTouch.value && !props.showCheckboxes,
-);
 
 const playButtonLabel = computed(() => `${$t("play")} ${props.item.name}`);
 const reorderLabel = computed(() =>
