@@ -14,7 +14,7 @@
         "experimentalDecorators": true,
         "sourceMap": true,
         "noEmit": true,
-        "types": ["vuetify", "node"],
+        "types": ["node"],
         "forceConsistentCasingInFileNames": true,
         "paths": {
             "@/*": ["./src/*"],

@@ -7,11 +7,10 @@ import type { SignInMethod } from "@/plugins/api/interfaces";
 import { computed } from "vue";
 import { useI18n } from "vue-i18n";
 
-// Sized like the large buttons of the login form. Vuetify's .border
-// sets a border colour too, so ours needs the stronger selector.
+// Sized like the large buttons of the login form.
 // w-0 with min-w-full fills the card without letting a long name widen it.
 const BUTTON_CLASSES =
-  "h-13 w-0 min-w-full rounded-lg border bg-transparent px-5 text-lg tracking-[0.0892857143em] text-inherit data-slot:border-border has-[>svg]:px-5 max-[500px]:text-[0.9375rem] hover:bg-primary/5 hover:text-inherit data-slot:hover:border-primary dark:hover:bg-primary/8 [&>.animate-spin]:size-6";
+  "h-13 w-0 min-w-full rounded-lg border bg-transparent px-5 text-lg tracking-[0.0892857143em] text-inherit border-border has-[>svg]:px-5 max-[500px]:text-[0.9375rem] hover:bg-primary/5 hover:text-inherit hover:border-primary dark:hover:bg-primary/8 [&>.animate-spin]:size-6";
 
 interface Props {
   method: SignInMethod;

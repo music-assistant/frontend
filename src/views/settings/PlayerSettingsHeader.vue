@@ -1,10 +1,9 @@
 <template>
   <Card class="gap-0 py-0 max-md:mb-4 md:mb-6">
-    <!-- Vuetify has classes such as pr-14, mt-2 and rounded-xl that ignore a breakpoint, so those
-      values take an arbitrary value or the max-sm: variant here -->
     <CardHeader
-      class="relative flex items-start gap-3 p-4 pr-[3.5rem] sm:gap-5 sm:p-6 sm:pr-16"
+      class="relative flex items-start gap-3 p-4 pr-14 sm:gap-5 sm:p-6 sm:pr-16"
     >
+      <!-- not rounded-xl: its rule in style.css ignores the breakpoint -->
       <div
         class="flex size-10 shrink-0 items-center justify-center rounded-[0.75rem] bg-current/10 text-primary sm:size-14 sm:rounded-3xl"
       >

@@ -1,12 +1,11 @@
 <template>
   <ol class="flex list-none flex-wrap items-center gap-1.5 p-0">
-    <!-- border-1 because Vuetify's border class fades these colors -->
     <li
       v-for="spot in spots"
       :key="spot.index"
       :aria-label="label(spot)"
       :title="label(spot)"
-      class="size-3 rounded-full border-1"
+      class="size-3 rounded-full border"
       :class="SPOT_CLASSES[spot.status]"
     ></li>
   </ol>

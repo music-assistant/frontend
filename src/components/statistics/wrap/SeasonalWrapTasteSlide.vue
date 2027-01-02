@@ -84,7 +84,7 @@
     <Badge
       v-if="newArtists"
       variant="outline"
-      class="max-w-full gap-1.5 border-[1px] border-white/25 bg-black/40 py-[3px] pr-2.5 pl-1 leading-4 text-white"
+      class="max-w-full gap-1.5 border-white/25 bg-black/40 py-[3px] pr-2.5 pl-1 leading-4 text-white"
     >
       <SeasonalWrapArtwork
         :item="newArtists.top.item"

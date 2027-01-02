@@ -16,7 +16,7 @@ export const alertVariants = cva(
         info: "border-blue-500/30 bg-blue-500/10 text-blue-600 dark:text-blue-400",
         // the text mixes the warning colour with the foreground, so it stays readable on its tint
         warning:
-          "bg-warning/10 text-[color-mix(in_oklab,var(--warning),var(--foreground)_45%)] data-[slot=alert]:border-warning/40 dark:bg-warning/15",
+          "bg-warning/10 text-[color-mix(in_oklab,var(--warning),var(--foreground)_45%)] border-warning/40 dark:bg-warning/15",
       },
     },
     defaultVariants: {
