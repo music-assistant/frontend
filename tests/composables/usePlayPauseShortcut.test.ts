@@ -51,6 +51,10 @@ function space(target?: HTMLElement) {
 
 enableAutoUnmount(afterEach);
 
+afterEach(() => {
+  vi.useRealTimers();
+});
+
 beforeEach(() => {
   vi.clearAllMocks();
   state.storeMock.dialogActive = false;
@@ -148,7 +152,7 @@ describe("usePlayPauseShortcut", () => {
     el.remove();
   });
 
-  it("ignores Space while a play action is still in flight", () => {
+  it("ignores Space right after a play action started", () => {
     state.storeMock.activePlayer = player();
     // otherwise playable, so the in-flight flag is the only thing stopping it
     state.storeMock.activePlayerQueue = playerQueue({
@@ -159,6 +163,22 @@ describe("usePlayPauseShortcut", () => {
 
     space();
 
+    expect(playerCommandPlayPause).not.toHaveBeenCalled();
+  });
+
+  it("stops a track that still loads", () => {
+    vi.useFakeTimers();
+    state.storeMock.activePlayer = player();
+    state.storeMock.activePlayerQueue = playerQueue({
+      items: 1,
+      extra_attributes: { play_action_in_progress: true },
+    });
+    mountShortcut();
+    vi.runAllTimers();
+
+    space();
+
+    expect(playerCommandStop).toHaveBeenCalledWith("player-1");
     expect(playerCommandPlayPause).not.toHaveBeenCalled();
   });
 
