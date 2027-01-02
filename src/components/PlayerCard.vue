@@ -157,22 +157,20 @@
         <!-- a list may offer another action where play/pause sits -->
         <slot name="play-action" />
         <Button
-          v-if="canPlayPause && !$slots['play-action']"
+          v-if="showPlayPause && !$slots['play-action']"
           variant="ghost"
           size="icon-sm"
-          :disabled="!player.available || playActionInProgress"
-          :aria-label="
-            player.playback_state === PlaybackState.PLAYING
-              ? $t('pause')
-              : $t('play')
+          :disabled="
+            !player.available || (playActionInProgress && !loadingShown)
           "
-          @click.stop="api.playerCommandPlayPause(player.player_id)"
+          :aria-label="$t(playButtonLabel)"
+          @click.stop="playPause"
         >
-          <Spinner v-if="playActionInProgress" class="size-5" />
-          <Pause
-            v-else-if="player.playback_state === PlaybackState.PLAYING"
-            class="size-5"
-          />
+          <template v-if="loadingShown">
+            <CometSpinner class="absolute size-6" />
+            <Square class="size-2.5" fill="currentColor" stroke-width="0" />
+          </template>
+          <Pause v-else-if="isPlaying" class="size-5" />
           <Play v-else class="size-5" />
         </Button>
 
@@ -199,7 +197,7 @@
           variant="ghost"
           size="icon-sm"
           :class="{
-            '-ml-1': showGroupControl || canPlayPause || $slots['play-action'],
+            '-ml-1': showGroupControl || showPlayPause || $slots['play-action'],
           }"
           :disabled="menuDisabled"
           :aria-label="$t('tooltip.more_options')"
@@ -233,12 +231,14 @@ import VolumeControl from "@/components/VolumeControl.vue";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Spinner } from "@/components/ui/spinner";
+import { CometSpinner } from "@/components/ui/spinner";
 import { useActiveSource } from "@/composables/activeSource";
 import {
   getEventPosition,
   useHoldToOpenMenu,
 } from "@/composables/useHoldToOpenMenu";
+import { useLoadingShown } from "@/composables/useLoadingShown";
+import { usePlayActionInProgress } from "@/composables/usePlayActionInProgress";
 import { getPlayerMenuItems } from "@/helpers/player_menu_items";
 import { getSetupRequiredPlayerMenuItems } from "@/helpers/player_settings_actions";
 import {
@@ -270,6 +270,7 @@ import {
   Pause,
   Play,
   Power,
+  Square,
   TriangleAlert,
 } from "@lucide/vue";
 import { computed, ref, toRef, watch } from "vue";
@@ -370,11 +371,21 @@ const canPlayPause = computed(
   () => activeSource.value?.can_play_pause === true || canRestartSource.value,
 );
 
-const playActionInProgress = computed(
-  () =>
-    api.queues[props.player.player_id]?.extra_attributes
-      ?.play_action_in_progress === true,
-);
+const playActionInProgress = usePlayActionInProgress(() => props.player);
+const loadingShown = useLoadingShown(playActionInProgress);
+
+// what still loads can be stopped, also while the source can't pause
+const showPlayPause = computed(() => canPlayPause.value || loadingShown.value);
+
+const playButtonLabel = computed(() => {
+  if (loadingShown.value) return "stop_playback";
+  return isPlaying.value ? "pause" : "play";
+});
+
+const playPause = () => {
+  if (loadingShown.value) api.playerCommandStop(props.player.player_id);
+  else api.playerCommandPlayPause(props.player.player_id);
+};
 
 const canEditGroupMembers = computed(
   () => props.showGroupControls && canEditPlayerGroup(props.player),

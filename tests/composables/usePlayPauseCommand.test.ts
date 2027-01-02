@@ -11,7 +11,11 @@ import { ref } from "vue";
 import { playerSource } from "../fixtures/playerSource";
 
 vi.mock("@/plugins/api", () => {
-  const api = { playerCommandPlayPause: vi.fn(), playerCommandStop: vi.fn() };
+  const api = {
+    queues: {},
+    playerCommandPlayPause: vi.fn(),
+    playerCommandStop: vi.fn(),
+  };
   return { api, default: api };
 });
 
