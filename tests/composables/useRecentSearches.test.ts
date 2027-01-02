@@ -129,6 +129,23 @@ describe("useRecentSearches", () => {
     });
   });
 
+  it("removes a search that is being saved again in other capitals", async () => {
+    const landAddition = holdNextWrite();
+    const { recentSearches, addRecentSearch, removeRecentSearch } =
+      useRecentSearches();
+
+    addRecentSearch("Queen");
+    // the list still has the old spelling
+    void removeRecentSearch("queen");
+    await flushPromises();
+    expect(recentSearches.value).toEqual(["abba", "muse"]);
+
+    landAddition();
+    await flushPromises();
+    expect(recentSearches.value).toEqual(["abba", "muse"]);
+    expect(lastWrite()).toMatchObject({ "search.recent": ["abba", "muse"] });
+  });
+
   it("removes a first search the server refused to save", async () => {
     vi.spyOn(console, "error").mockImplementationOnce(() => {});
     updateUser.mockRejectedValueOnce(new Error("boom"));

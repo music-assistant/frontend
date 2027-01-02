@@ -22,20 +22,15 @@ export function useRecentSearches() {
   const removing = ref<string[]>([]);
 
   const recentSearches = computed(() =>
-    stored.value
-      .filter((term) => !removing.value.includes(term))
+    removing.value
+      .reduce(withoutSearch, stored.value)
       .slice(0, MAX_RECENT_SEARCHES),
   );
 
   /** Put a search at the top of the list. */
   const addRecentSearch = (term: string) => {
     void changeRecentSearches((terms) =>
-      [
-        term,
-        ...terms.filter(
-          (existing) => existing.toLowerCase() !== term.toLowerCase(),
-        ),
-      ].slice(0, MAX_RECENT_SEARCHES),
+      [term, ...withoutSearch(terms, term)].slice(0, MAX_RECENT_SEARCHES),
     );
   };
 
@@ -43,7 +38,7 @@ export function useRecentSearches() {
   const removeRecentSearch = async (term: string) => {
     removing.value.push(term);
     const removed = await changeRecentSearches(
-      (terms) => terms.filter((existing) => existing !== term),
+      (terms) => withoutSearch(terms, term),
       { suppressGlobalError: true },
     );
     removing.value = removing.value.filter((existing) => existing !== term);
@@ -53,6 +48,13 @@ export function useRecentSearches() {
   };
 
   return { recentSearches, addRecentSearch, removeRecentSearch };
+}
+
+/** The searches without one of them, whatever its capitals. */
+function withoutSearch(terms: string[], term: string) {
+  return terms.filter(
+    (existing) => existing.toLowerCase() !== term.toLowerCase(),
+  );
 }
 
 /** Change the stored list as it stands when the write's turn comes. */
