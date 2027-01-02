@@ -251,6 +251,7 @@
               :word-lyrics="currentLyrics.words"
               :accurate-time="accurateTime"
               mode="fullscreen"
+              :palette="store.activePlayer?.current_media?.palette"
               :offset="lyricsOffset"
               :sync-disabled="isEpisode && !transcriptSyncEnabled"
             />

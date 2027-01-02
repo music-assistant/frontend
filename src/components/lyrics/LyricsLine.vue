@@ -1,5 +1,10 @@
 <template>
-  <div class="lyrics-line" :class="classes" :dir="rtl ? 'rtl' : 'auto'">
+  <div
+    class="lyrics-line"
+    :class="classes"
+    :dir="rtl ? 'rtl' : 'auto'"
+    :style="haze"
+  >
     <!-- Lyric text -->
     <template v-if="!line.isBreak">
       <template v-if="line.words?.length && karaokeEnabled">
@@ -88,16 +93,7 @@
           'break-note--filled': active && n <= noteProgress.filled,
           'break-note--filling': active && n === noteProgress.filled + 1,
         }"
-        :style="
-          active && n === noteProgress.filled + 1
-            ? {
-                backgroundImage: `linear-gradient(to right, ${textColor} ${noteProgress.percent}%, ${unsungNoteColor} ${noteProgress.percent}%)`,
-                backgroundClip: 'text',
-                '-webkit-background-clip': 'text',
-                '-webkit-text-fill-color': 'transparent',
-              }
-            : undefined
-        "
+        :style="noteStyle(n)"
         >&#9835;</span
       >
     </template>
@@ -117,6 +113,7 @@ import {
   type WordReveal,
 } from "@/helpers/lyricsKaraoke";
 import { lyricsPositionKey } from "@/components/lyrics/lyricsPosition";
+import type { HazeStyle } from "@/helpers/lyricsHaze";
 import type { LyricsDisplayLine as DisplayLine } from "@/helpers/wordLyrics";
 import Color from "color";
 import { computed, inject } from "vue";
@@ -132,11 +129,15 @@ interface Props {
   prose: boolean;
   highlightLead: number;
   contextLines?: number;
+  accentColor?: string;
+  haze?: HazeStyle;
 }
 
 const props = withDefaults(defineProps<Props>(), {
   karaokeLine: undefined,
   contextLines: 3,
+  accentColor: undefined,
+  haze: undefined,
 });
 
 const NOTE_COUNT = 7;
@@ -277,6 +278,20 @@ const letterHighlightStyle = (wordIndex: number, letterIndex: number) => {
     return { color: props.textColor, WebkitTextFillColor: props.textColor };
   }
   return wordRevealStyle({ from, to }, props.textColor, rtl.value);
+};
+
+const noteStyle = (n: number): Record<string, string> | undefined => {
+  if (!active.value) return undefined;
+  const accent = props.accentColor ?? props.textColor;
+  if (n <= noteProgress.value.filled) return { color: accent };
+  if (n !== noteProgress.value.filled + 1) return undefined;
+  const percent = noteProgress.value.percent;
+  return {
+    backgroundImage: `linear-gradient(to right, ${accent} ${percent}%, ${unsungNoteColor.value} ${percent}%)`,
+    backgroundClip: "text",
+    WebkitBackgroundClip: "text",
+    WebkitTextFillColor: "transparent",
+  };
 };
 
 const noteProgress = computed(() => {

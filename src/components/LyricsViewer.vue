@@ -12,7 +12,14 @@
       v-else-if="hasTimestamps"
       ref="syncedContainerRef"
       class="synced-container"
-      :class="{ 'synced-container--blur': blurEnabled && !isTranscript }"
+      :class="{
+        'synced-container--blur': blurEnabled && !isTranscript,
+        'synced-container--locked': !scrollAllowed,
+      }"
+      @wheel.passive="pauseScrollFollow"
+      @touchstart.passive="pauseScrollFollow"
+      @pointerdown="pauseScrollFollow"
+      @scroll.passive="updateHaze"
     >
       <Transition name="intro-fade">
         <div v-if="beforeFirstLyric" class="lyrics-intro">
@@ -46,6 +53,8 @@
           :prose="isTranscript"
           :highlight-lead="highlightLead"
           :context-lines="contextLines"
+          :accent-color="accentColor"
+          :haze="hazeStyles[index]"
         />
       </div>
     </div>
@@ -92,6 +101,7 @@ import {
 } from "@/helpers/wordLyrics";
 import {
   MediaItemLyrics,
+  MediaItemPalette,
   MediaType,
   PlayableMediaItemType,
   StreamDetails,
@@ -105,6 +115,7 @@ import { useLyricsElapsedTime } from "@/composables/lyrics/useLyricsElapsedTime"
 import { useUserPreferences } from "@/composables/userPreferences";
 import { $t } from "@/plugins/i18n";
 import { useMediaQuery } from "@vueuse/core";
+import Color from "color";
 import { computed, nextTick, onBeforeUnmount, provide, ref, watch } from "vue";
 
 interface Props {
@@ -118,6 +129,7 @@ interface Props {
   accurateTime?: boolean;
   active?: boolean;
   mode?: "fullscreen" | "panel";
+  palette?: MediaItemPalette | null;
   anticipation?: number;
   externalLoading?: boolean;
   highlightAhead?: boolean;
@@ -136,6 +148,7 @@ const props = withDefaults(defineProps<Props>(), {
   accurateTime: false,
   active: true,
   mode: "fullscreen",
+  palette: null,
   anticipation: 0,
   externalLoading: false,
   highlightAhead: true,
@@ -179,7 +192,11 @@ const wordMode = computed(
 const { getPreference } = useUserPreferences();
 const karaokeEnabled = getPreference<boolean>("lyrics_karaoke", true);
 const blurEnabled = getPreference<boolean>("lyrics_blur", true);
+const scrollAllowed = getPreference<boolean>("lyrics_scroll", true);
 const scrollPlain = getPreference<boolean>("lyrics_scroll_plain", true);
+const scrollFollow = ref(true);
+let scrollResume: ReturnType<typeof setTimeout> | null = null;
+const hazeStyles = ref<(HazeStyle | undefined)[]>([]);
 const contextSetting = getPreference<string>("lyrics_context_lines", "3");
 const contextLines = computed(() => Number(contextSetting.value) || 3);
 const sizeSetting = getPreference<string>(
@@ -196,6 +213,18 @@ const lyricsScale = computed(
 );
 
 const reducedMotion = useMediaQuery("(prefers-reduced-motion: reduce)");
+const accentColor = computed(() => {
+  const rgb = props.palette?.primary ?? props.palette?.accent;
+  if (!rgb) return props.textColor;
+  try {
+    const color = Color.rgb(...rgb);
+    if (!color.isDark()) return color.string();
+    const onDark = props.palette?.on_dark;
+    return onDark ? Color.rgb(...onDark).string() : props.textColor;
+  } catch {
+    return props.textColor;
+  }
+});
 
 // Keep the clock inside the viewer so its 60 fps updates do not re-render a
 // parent or pass a changing prop through the component tree.
@@ -503,17 +532,70 @@ const followPlainLyrics = () => {
 
 watch([effectivePosition, plainDuration, scrollPlain], followPlainLyrics);
 
+const updateHaze = () => {
+  const container = syncedContainerRef.value;
+  if (
+    !container ||
+    !blurEnabled.value ||
+    isTranscript.value ||
+    props.syncDisabled ||
+    container.clientHeight <= 0
+  ) {
+    hazeStyles.value = [];
+    return;
+  }
+  const entries: { index: number; center: number }[] = [];
+  displayLines.value.forEach((_line, index) => {
+    const el = lineRefs.get(index);
+    if (!el) return;
+    entries.push({
+      index,
+      center: el.offsetTop + el.offsetHeight / 2 - container.scrollTop,
+    });
+  });
+  const pitch = medianPitch(entries.map((entry) => entry.center));
+  if (!pitch) {
+    hazeStyles.value = [];
+    return;
+  }
+  const reach = hazeReach(pitch, contextLines.value, container.clientHeight);
+  const focus = container.clientHeight * (props.anticipation > 0 ? 0.5 : 0.35);
+  const styles: (HazeStyle | undefined)[] = displayLines.value.map(
+    () => undefined,
+  );
+  for (const entry of entries) {
+    styles[entry.index] = hazeStyle(
+      entry.center,
+      focus,
+      reach,
+      blurEnabled.value,
+    );
+  }
+  hazeStyles.value = styles;
+};
+
+const pauseScrollFollow = () => {
+  if (!scrollAllowed.value) return;
+  scrollFollow.value = false;
+  if (scrollResume) clearTimeout(scrollResume);
+  scrollResume = setTimeout(() => {
+    scrollFollow.value = true;
+    const index = activeLyricIndex.value;
+    if (index >= 0) computeTranslateY(index);
+  }, 8000);
+};
+
 const computeTranslateY = (index: number) => {
   const el = lineRefs.get(index);
   const container = syncedContainerRef.value;
   if (!el || !container) return;
-
-  const containerHeight = container.clientHeight;
-  const anchorY = containerHeight * (props.anticipation > 0 ? 0.5 : 0.35);
-  const lineTop = el.offsetTop;
-  const lineHeight = el.offsetHeight;
-
-  contentTranslateY.value = anchorY - lineTop - lineHeight / 2;
+  if (!scrollAllowed.value || !scrollFollow.value) return;
+  const anchor = container.clientHeight * (props.anticipation > 0 ? 0.5 : 0.35);
+  container.scrollTop = Math.max(
+    0,
+    el.offsetTop + el.offsetHeight / 2 - anchor,
+  );
+  updateHaze();
 };
 
 const sameWords = (left: DisplayLine["words"], right: DisplayLine["words"]) => {
@@ -579,7 +661,8 @@ const restoreActiveLine = () => {
     const firstEl = lineRefs.get(0);
     const container = syncedContainerRef.value;
     if (firstEl && container) {
-      contentTranslateY.value = container.clientHeight - firstEl.offsetTop + 40;
+      container.scrollTop = 0;
+      updateHaze();
     }
   });
 };
@@ -610,7 +693,7 @@ watch(
       return;
     }
     activeLyricIndex.value = -1;
-    contentTranslateY.value = 99999;
+    contentTranslateY.value = 0;
     contentTransitionEnabled.value = false;
     lineRefs.clear();
     restoreActiveLine();
@@ -644,11 +727,10 @@ watch(highlightPosition, (newPosition: number | undefined) => {
       // Rewound before the first lyric — scroll content back out of view
       activeLyricIndex.value = -1;
       contentTransitionEnabled.value = true;
-      const firstEl = lineRefs.get(0);
       const container = syncedContainerRef.value;
-      if (firstEl && container) {
-        contentTranslateY.value =
-          container.clientHeight - firstEl.offsetTop + 40;
+      if (container) {
+        container.scrollTop = 0;
+        updateHaze();
       }
     }
   }
@@ -662,10 +744,27 @@ watch(beforeFirstLyric, (isBefore) => {
   }
 });
 
+watch(
+  [activeLyricIndex, blurEnabled, contextLines],
+  () => {
+    nextTick(updateHaze);
+  },
+  { flush: "post" },
+);
+watch(scrollAllowed, (enabled) => {
+  if (enabled) return;
+  scrollFollow.value = true;
+  const index = activeLyricIndex.value;
+  if (index >= 0) nextTick(() => computeTranslateY(index));
+});
+const onResize = () => updateHaze();
+window.addEventListener("resize", onResize);
 onBeforeUnmount(() => {
   lineRefs.clear();
   plainLineRefs.clear();
   if (plainResume) clearTimeout(plainResume);
+  if (scrollResume) clearTimeout(scrollResume);
+  window.removeEventListener("resize", onResize);
 });
 </script>
 
@@ -717,18 +816,40 @@ onBeforeUnmount(() => {
   font-style: italic;
 }
 
-/* Synced lyrics: fixed anchor with transform-based positioning */
+/* Synced lyrics: native scroll sheet with a soft mask at the edges. */
 .synced-container {
   height: 100%;
   width: 100%;
-  overflow: hidden;
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
   position: relative;
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    transparent 0%,
+    #000 14%,
+    #000 78%,
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    transparent 0%,
+    #000 14%,
+    #000 78%,
+    transparent 100%
+  );
+}
+.synced-container::-webkit-scrollbar {
+  display: none;
+}
+.synced-container--locked {
+  overflow: hidden;
 }
 
 .synced-content {
   text-align: center;
-  will-change: transform;
-  transition: transform v-bind(transitionDuration) ease;
+  padding: 20vh 0;
 }
 
 /* Non-synced static lyrics */
