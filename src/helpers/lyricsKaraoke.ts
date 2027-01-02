@@ -127,11 +127,11 @@ const progress = (start: number, end: number, at: number) => {
  * follows, so a rest between words is not dragged into the sweep.
  */
 export function karaokeSpans(
-  lineStart: number,
+  _lineStart: number,
   words: readonly KaraokeWord[],
 ): KaraokeSpan[] {
   return words.map((word, index) => {
-    const start = index === 0 ? Math.min(lineStart, word.start) : word.start;
+    const start = word.start;
     const sung = Math.max(word.end, start);
     const next = words[index + 1];
     const end = next
@@ -289,8 +289,6 @@ export function wordReveals(
   const reach = revealFront(keys, position);
   if (reach <= 0) return words.map(() => null);
   const widths = words.map((word) => Math.max(1, characters(word.text)));
-  const total = widths.reduce((sum, width) => sum + width, 0);
-  const front = reach * ((total + EDGE_CHARS) / total);
   let offset = 0;
   return words.map((word, index) => {
     const width = widths[index];
@@ -301,11 +299,12 @@ export function wordReveals(
     // and keep a finished word lit through a rest before the next line.
     if (span && position < span.start) return null;
     if (span && position >= span.end) return "solid";
-    const start = ((front - EDGE_CHARS / 2 - from) / width) * 100;
-    const end = ((front + EDGE_CHARS / 2 - from) / width) * 100;
-    if (end <= 0) return null;
-    if (start >= 100) return "solid";
-    return { from: start, to: end };
+    const local = clamp01((reach - from) / width);
+    if (local <= 0) return null;
+    if (local >= 1) return "solid";
+    const to = local * 100;
+    const start = Math.max(0, to - (EDGE_CHARS / width) * 100);
+    return { from: start, to };
   });
 }
 

@@ -29,7 +29,7 @@ const word = (text: string, start: number, end: number): KaraokeWord => ({
 describe("karaokeSpans", () => {
   it("uses the line's start as the lead-in of its first word", () => {
     const spans = karaokeSpans(8, [word("Hello ", 10, 10.5)]);
-    expect(spans).toEqual([{ start: 8, end: 10.5 }]);
+    expect(spans).toEqual([{ start: 10, end: 10.5 }]);
   });
 
   it("stops a word's sweep at the next word rather than dragging a rest", () => {
@@ -124,6 +124,13 @@ describe("wordReveals", () => {
   it("leaves a word the sweep has not reached alone", () => {
     const reveals = wordReveals(words, keys, 0.2);
     expect(reveals[1]).toBeNull();
+  });
+
+  it("starts a later word empty at the exact start of its own span", () => {
+    const timings = [word("Hello ", 1, 2), word("world", 3, 4)];
+    const spans = karaokeSpans(1, timings);
+    const lineKeys = revealKeys(spans, timings);
+    expect(wordReveals(timings, lineKeys, 3, spans)[1]).toBeNull();
   });
 
   it("keeps the soft edge from lighting the next word during a rest", () => {

@@ -310,6 +310,11 @@ describe("LyricsViewer word lyrics", () => {
       wrapper.findAll(".lyric-word-highlight")[1].attributes("style"),
     ).toBeUndefined();
 
+    await wrapper.setProps({ position: 3 });
+    expect(
+      wrapper.findAll(".lyric-word-highlight")[1].attributes("style"),
+    ).toBeUndefined();
+
     await wrapper.setProps({ position: 3.5 });
     expect(
       wrapper.findAll(".lyric-word-highlight")[1].attributes("style"),

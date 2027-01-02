@@ -249,6 +249,9 @@ const noteProgress = computed(() => {
 <style scoped>
 .lyrics-line--rtl {
   direction: rtl;
+}
+
+.lyrics-line--rtl.read-as-prose {
   text-align: right;
 }
 
