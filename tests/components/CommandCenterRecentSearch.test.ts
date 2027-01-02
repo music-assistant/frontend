@@ -18,6 +18,7 @@ function mountRow({ isTouch = false } = {}) {
   });
   const component = wrapper.getComponent(CommandCenterRecentSearch);
   const row = wrapper.get<HTMLElement>('[role="option"]');
+  const slider = row.element.parentElement!;
 
   /** Send the row a touch event and say whether it was prevented. */
   async function touch(type: string, ...points: Point[]) {
@@ -41,7 +42,7 @@ function mountRow({ isTouch = false } = {}) {
     for (const point of moves) await touch("touchmove", point);
   }
 
-  return { component, row, touch, drag };
+  return { component, row, slider, touch, drag };
 }
 
 describe("CommandCenterRecentSearch", () => {
@@ -60,6 +61,14 @@ describe("CommandCenterRecentSearch", () => {
     await row.trigger("click");
     expect(component.emitted("select")).toHaveLength(1);
     expect(component.emitted("remove")).toHaveLength(1);
+  });
+
+  it("gives screen readers the button beside the option, and its key with the option", () => {
+    const { component, row } = mountRow();
+    const button = component.get("button");
+
+    expect(row.element.contains(button.element)).toBe(false);
+    expect(row.attributes("aria-describedby")).toBe(button.attributes("id"));
   });
 
   it("removes with a tap on the button, not with a short swipe from it", async () => {
@@ -84,14 +93,14 @@ describe("CommandCenterRecentSearch", () => {
   });
 
   it("follows a far swipe to the left and removes on letting go", async () => {
-    const { component, row, touch, drag } = mountRow();
+    const { component, slider, touch, drag } = mountRow();
 
     await drag([300, 100], [280, 100]);
-    expect(row.element.style.transform).toBe("translateX(-8px)");
+    expect(slider.style.transform).toBe("translateX(-8px)");
 
     // by now the thumb has drifted further down than it moved sideways
     await touch("touchmove", [190, 260]);
-    expect(row.element.style.transform).toBe("translateX(-98px)");
+    expect(slider.style.transform).toBe("translateX(-98px)");
     expect(component.emitted("remove")).toBeUndefined();
 
     expect(await touch("touchend")).toBe(true);
@@ -111,12 +120,12 @@ describe("CommandCenterRecentSearch", () => {
     },
     { gesture: "a cancelled swipe", moves: [[100, 100]], end: "touchcancel" },
   ])("keeps the search after $gesture", async ({ moves, end }) => {
-    const { component, row, touch, drag } = mountRow();
+    const { component, slider, touch, drag } = mountRow();
 
     await drag([300, 100], ...moves);
     await touch(end);
 
     expect(component.emitted("remove")).toBeUndefined();
-    expect(row.element.style.transform).toBe("");
+    expect(slider.style.transform).toBe("");
   });
 });

@@ -749,7 +749,7 @@ const onRemoveKey = function (event: KeyboardEvent) {
   if (event.repeat || (event.key === "Backspace" && query.value)) return;
   const listEl = listRef.value?.$el as HTMLElement | undefined;
   const removeButton = listEl?.querySelector<HTMLElement>(
-    "[data-highlighted] [data-slot=recent-search-remove]",
+    "[data-highlighted] + [data-slot=recent-search-remove]",
   );
   if (!removeButton) return;
   event.preventDefault();

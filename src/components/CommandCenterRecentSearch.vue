@@ -8,27 +8,33 @@
     @touchend="onTouchEnd"
     @touchcancel="settle"
   >
-    <CommandItem
-      :value="`recent:${term}`"
+    <div
       :class="[
-        'group/recent py-2',
+        'relative',
         axis !== 'horizontal' && 'motion-safe:transition-transform',
       ]"
       :style="
         offset > 0 ? { transform: `translateX(-${offset}px)` } : undefined
       "
-      @select="emit('select')"
     >
-      <History class="size-4" />
-      <span class="truncate">{{ term }}</span>
-      <!-- the negative margin keeps the button from making the row taller -->
+      <CommandItem
+        :value="`recent:${term}`"
+        class="peer/recent py-2 pr-11"
+        :aria-describedby="isTouch ? undefined : buttonId"
+        @select="emit('select')"
+      >
+        <History class="size-4" />
+        <span class="truncate">{{ term }}</span>
+      </CommandItem>
+      <!-- beside the option, as Safari hides what is inside one from screen readers -->
       <button
+        :id="buttonId"
         type="button"
         tabindex="-1"
         data-slot="recent-search-remove"
         :class="[
-          '-my-1 ml-auto inline-flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-full text-muted-foreground transition-colors hover:text-foreground',
-          !isTouch && 'invisible group-data-[highlighted]/recent:visible',
+          'absolute inset-y-0 right-2 my-auto inline-flex size-7 cursor-pointer items-center justify-center rounded-full text-muted-foreground transition-colors hover:text-foreground',
+          !isTouch && 'invisible peer-data-[highlighted]/recent:visible',
         ]"
         :aria-label="
           $t(
@@ -38,9 +44,9 @@
         "
         @mousedown.prevent
         @touchend="onButtonTap"
-        @click.stop="removeAndMoveOn"
+        @click="removeAndMoveOn"
       >
-        <X class="size-4 text-current" />
+        <X class="size-4" />
       </button>
       <span
         aria-hidden="true"
@@ -51,7 +57,7 @@
       >
         <Trash2 class="size-4 text-white" />
       </span>
-    </CommandItem>
+    </div>
   </div>
 </template>
 
@@ -60,7 +66,7 @@ import { CommandItem } from "@/components/ui/command";
 import { $t } from "@/plugins/i18n";
 import { History, Trash2, X } from "@lucide/vue";
 import { injectListboxRootContext } from "reka-ui";
-import { computed, ref, useTemplateRef } from "vue";
+import { computed, ref, useId, useTemplateRef } from "vue";
 
 const DIRECTION_LOCK_PX = 12;
 const REMOVE_DISTANCE_PX = 96;
@@ -77,6 +83,7 @@ const emit = defineEmits<{
 
 const listbox = injectListboxRootContext(null);
 const wrapper = useTemplateRef("wrapper");
+const buttonId = useId();
 
 // unset until the finger has moved far enough to tell a swipe from a scroll
 const axis = ref<"horizontal" | "vertical">();
