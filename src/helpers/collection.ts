@@ -4,6 +4,7 @@ import {
   type ItemMapping,
   type MediaCollection,
   type MediaItemType,
+  type MediaItemTypeOrItemMapping,
 } from "@/plugins/api/interfaces";
 
 /** The items of a collection in order, with those of its subfolders. */
@@ -14,6 +15,14 @@ export function flattenCollection<M extends MediaItemType>(
     item.media_type === MediaType.COLLECTION
       ? flattenCollection(item as MediaCollection<M>)
       : [item as M],
+  );
+}
+
+/** Whether an item is a folder of playlists, by the media type its item id starts with. */
+export function isPlaylistFolder(item: MediaItemTypeOrItemMapping): boolean {
+  return (
+    item.media_type === MediaType.COLLECTION &&
+    item.item_id.startsWith(`${MediaType.PLAYLIST}___`)
   );
 }
 

@@ -291,10 +291,13 @@
       />
 
       <!-- fully played or in progress icon -->
-      <!-- only used for podcast-episodes, audiobooks and collections; the slot
+      <!-- only used for podcast-episodes, audiobooks and series; the slot
       stays when unplayed so the durations line up across rows -->
       <span
-        v-if="'fully_played' in item || item.media_type == MediaType.COLLECTION"
+        v-if="
+          'fully_played' in item ||
+          (item.media_type == MediaType.COLLECTION && !isPlaylistFolder(item))
+        "
         class="listitem-played-state"
         :role="playedStateLabel ? 'img' : undefined"
         :title="playedStateLabel"
@@ -308,14 +311,14 @@
       <div
         v-if="
           getBreakpointValue('bp3') &&
-          canHoldFavorite(item) &&
           showFavorite &&
           canEditLibrary &&
-          item.media_type != MediaType.COLLECTION
+          (item.media_type == MediaType.COLLECTION || canHoldFavorite(item))
         "
-        class="favorite-button-wrapper flex items-center"
+        class="favorite-button-wrapper flex min-w-6 items-center"
       >
-        <FavouriteButton :item="item" />
+        <!-- a collection leaves it empty, to line up with the rows around it -->
+        <FavouriteButton v-if="canHoldFavorite(item)" :item="item" />
       </div>
 
       <!-- touch devices: play button on the right, just left of the ⋮ menu, so
@@ -421,7 +424,7 @@ import { iconHiRes } from "./QualityDetailsBtn.vue";
 
 import { Checkbox } from "@/components/ui/checkbox";
 import ListviewItemTitle from "./ListviewItemTitle.vue";
-import { collectionLabelKey } from "@/helpers/collection";
+import { collectionLabelKey, isPlaylistFolder } from "@/helpers/collection";
 import MediaCollectionThumb from "./MediaCollectionThumb.vue";
 
 // properties

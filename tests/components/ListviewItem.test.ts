@@ -40,7 +40,10 @@ import { album } from "../fixtures/album";
 import { artist } from "../fixtures/artist";
 import { audioFormat } from "../fixtures/audioFormat";
 import { audioSource } from "../fixtures/audioSource";
+import { audiobook } from "../fixtures/audiobook";
+import { collection } from "../fixtures/collection";
 import { player } from "../fixtures/player";
+import { playlist } from "../fixtures/playlist";
 import { podcastEpisode } from "../fixtures/podcastEpisode";
 import { providerInstance } from "../fixtures/providerInstance";
 import { providerMapping } from "../fixtures/providerMapping";
@@ -69,6 +72,9 @@ vi.mock("@/plugins/i18n", () => ({ $t: (key: string) => key }));
 
 vi.mock("@/components/ListviewItemTitle.vue", () => ({
   default: { name: "ListviewItemTitle", props: ["item"], template: "<span />" },
+}));
+vi.mock("@/components/FavoriteButton.vue", () => ({
+  default: { name: "FavoriteButton", props: ["item"], template: "<button />" },
 }));
 vi.mock("@/components/MediaItemThumb.vue", () => ({
   default: { name: "MediaItemThumb", props: ["item"], template: "<img />" },
@@ -426,5 +432,41 @@ describe("ListviewItem in Dolby Atmos", () => {
     const wrapper = mountRow(track(withFormat(SpatialFormat.DOLBY_ATMOS)));
 
     expect(wrapper.findComponent(DolbyAtmosLogo).exists()).toBe(false);
+  });
+});
+
+describe("the trailing slots of a collection", () => {
+  beforeEach(() => {
+    vi.mocked(getBreakpointValue).mockImplementation((x) => x === "bp3");
+  });
+  afterEach(() => {
+    vi.mocked(getBreakpointValue).mockImplementation(() => false);
+  });
+
+  it.each([
+    {
+      kind: "a playlist folder with those of a playlist",
+      row: collection({ item_id: "playlist___spotify--1___Work" }),
+      neighbour: playlist(),
+    },
+    {
+      kind: "a series with those of an audiobook",
+      row: collection(),
+      neighbour: audiobook(),
+    },
+  ])("line up $kind", async ({ row, neighbour }) => {
+    const [collectionRow, itemRow] = [row, neighbour].map((x) => mountRow(x));
+    await collectionRow.setProps({ showFavorite: true });
+    await itemRow.setProps({ showFavorite: true });
+
+    for (const slot of [".listitem-played-state", ".favorite-button-wrapper"]) {
+      expect(collectionRow.find(slot).exists()).toBe(
+        itemRow.find(slot).exists(),
+      );
+    }
+    expect(itemRow.find(".favorite-button-wrapper button").exists()).toBe(true);
+    expect(collectionRow.find(".favorite-button-wrapper button").exists()).toBe(
+      false,
+    );
   });
 });

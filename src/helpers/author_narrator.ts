@@ -1,3 +1,4 @@
+import { isPlaylistFolder } from "@/helpers/collection";
 import {
   ArtistType,
   MediaType,
@@ -41,11 +42,6 @@ export function detailRoute(
   const role = audiobookArtistRole(item);
   if (role)
     return { name: AUDIOBOOK_ARTIST_ROUTE, params: { ...params, role } };
-  // the item id of a collection starts with the media type of its items
-  if (
-    item.media_type === MediaType.COLLECTION &&
-    item.item_id.startsWith(`${MediaType.PLAYLIST}___`)
-  )
-    return { name: PLAYLIST_FOLDER_ROUTE, params };
+  if (isPlaylistFolder(item)) return { name: PLAYLIST_FOLDER_ROUTE, params };
   return { name: item.media_type, params };
 }
