@@ -14,6 +14,7 @@ export const isMacPlatform =
   /Mac|iPhone|iPad|iPod/.test(navigator.platform || navigator.userAgent);
 
 export const commandCenterHotkeyLabel = isMacPlatform ? "⌘K" : "Ctrl K";
+export const removalHotkeyLabel = isMacPlatform ? "⇧⌫" : "Shift Del";
 
 export interface CommandCenterOpenOptions {
   query?: string;

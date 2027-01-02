@@ -856,6 +856,39 @@ describe("CommandCenter", () => {
     wrapper.unmount();
   });
 
+  it("removes the highlighted recent search with shift and delete", async () => {
+    state.prefs["search.recent"] = ["queen", "abba", "muse"];
+    const wrapper = mountWithRealList();
+    useCommandCenter().open();
+    await flushPromises();
+    const searchBox = wrapper.get('[data-slot="command-input"]');
+    const highlighted = () => wrapper.get("[data-highlighted]").text();
+    const pressWithShift = async (key: string, repeat = false) => {
+      await searchBox.trigger("keydown", { key, shiftKey: true, repeat });
+      await flushPromises();
+    };
+    await searchBox.trigger("keydown", { key: "ArrowDown" });
+    expect(highlighted()).toBe("abba");
+
+    await pressWithShift("Delete");
+    // the key is still held down
+    await pressWithShift("Delete", true);
+    expect(state.prefs["search.recent"]).toEqual(["queen", "muse"]);
+    expect(highlighted()).toBe("muse");
+
+    // the delete key of a Mac
+    await pressWithShift("Backspace");
+    expect(state.prefs["search.recent"]).toEqual(["queen"]);
+    expect(highlighted()).toBe("queen");
+
+    // now it is for the text in the box
+    await searchBox.setValue("q");
+    await pressWithShift("Backspace");
+    expect(state.prefs["search.recent"]).toEqual(["queen"]);
+
+    wrapper.unmount();
+  });
+
   it("scopes results to the selected media type chip", async () => {
     state.resultsByType[MediaType.TRACK] = [
       makeTrack("t1", "Bohemian Rhapsody"),

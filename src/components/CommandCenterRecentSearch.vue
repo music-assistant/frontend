@@ -1,6 +1,7 @@
 <template>
   <!-- clips the red strip, which waits past the end of the row -->
   <div
+    ref="wrapper"
     class="touch-pan-y overflow-hidden rounded-sm"
     @touchstart.passive="onTouchStart"
     @touchmove.passive="onTouchMove"
@@ -24,10 +25,12 @@
       <button
         type="button"
         tabindex="-1"
-        class="invisible -my-1 ml-auto hidden size-7 shrink-0 cursor-pointer items-center justify-center rounded-full text-muted-foreground transition-colors hover:text-foreground group-hover/recent:visible [@media(hover:hover)]:inline-flex"
+        data-slot="recent-search-remove"
+        class="invisible -my-1 ml-auto hidden size-7 shrink-0 cursor-pointer items-center justify-center rounded-full text-muted-foreground transition-colors hover:text-foreground group-data-[highlighted]/recent:visible [@media(hover:hover)]:inline-flex"
         :aria-label="$t('recent_search_remove', [term])"
         @mousedown.prevent
-        @click="onRemoveClick"
+        @touchend="onButtonTap"
+        @click.stop="removeAndMoveOn"
       >
         <X class="size-4 text-current" />
       </button>
@@ -48,7 +51,8 @@
 import { CommandItem } from "@/components/ui/command";
 import { $t } from "@/plugins/i18n";
 import { History, Trash2, X } from "@lucide/vue";
-import { computed, ref } from "vue";
+import { injectListboxRootContext } from "reka-ui";
+import { computed, ref, useTemplateRef } from "vue";
 
 const DIRECTION_LOCK_PX = 12;
 const REMOVE_DISTANCE_PX = 96;
@@ -62,6 +66,9 @@ const emit = defineEmits<{
   remove: [];
 }>();
 
+const listbox = injectListboxRootContext(null);
+const wrapper = useTemplateRef("wrapper");
+
 // unset until the finger has moved far enough to tell a swipe from a scroll
 const axis = ref<"horizontal" | "vertical">();
 const offset = ref(0);
@@ -70,12 +77,21 @@ const farEnough = computed(() => offset.value >= REMOVE_DISTANCE_PX);
 let startX = 0;
 let startY = 0;
 
-function onRemoveClick(event: PointerEvent) {
-  // on a laptop with a touch screen, a finger can hit the button without seeing
-  // it: that tap is for the row
-  if (event.pointerType === "touch") return;
-  event.stopPropagation();
+// the highlight goes to the next search, or back to the one before the last
+function removeAndMoveOn() {
+  const neighbour =
+    wrapper.value?.nextElementSibling ?? wrapper.value?.previousElementSibling;
+  const row = neighbour?.querySelector<HTMLElement>("[role=option]");
+  if (row) listbox?.changeHighlight(row);
   emit("remove");
+}
+
+// a finger that lifts takes the highlight with it, and so hides the button before
+// its click
+function onButtonTap(event: TouchEvent) {
+  if (axis.value) return;
+  event.preventDefault();
+  removeAndMoveOn();
 }
 
 function onTouchStart(event: TouchEvent) {

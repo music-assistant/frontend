@@ -18,6 +18,7 @@
         enterkeyhint="search"
         :placeholder="$t('type_to_search')"
         class="placeholder:text-muted-foreground flex h-12 w-full rounded-md bg-transparent py-3 text-base outline-hidden disabled:cursor-not-allowed disabled:opacity-50"
+        @keydown.shift.exact.delete="onRemoveKey"
       />
       <Spinner v-if="showInputSpinner" class="size-4 shrink-0" />
       <button
@@ -340,6 +341,10 @@
         <Kbd>↵</Kbd>
         {{ enterHintLabel }}
       </span>
+      <span v-if="recentResults.length" class="flex items-center gap-1.5">
+        <Kbd>{{ removalHotkeyLabel }}</Kbd>
+        {{ $t("command_center_remove") }}
+      </span>
       <span class="flex items-center gap-1.5">
         <Kbd>esc</Kbd>
         {{ $t("close") }}
@@ -381,6 +386,7 @@ import { Spinner } from "@/components/ui/spinner";
 import { useAiSearch } from "@/composables/useAiSearch";
 import {
   commandCenterHotkeyLabel,
+  removalHotkeyLabel,
   useCommandCenter,
 } from "@/composables/useCommandCenter";
 import {
@@ -733,6 +739,20 @@ const onEnterKey = function (event: KeyboardEvent) {
   event.preventDefault();
   if (touchSheet) inputEl.blur();
   runSearch();
+};
+
+// Presses the remove button of the highlighted recent search, as a browser does
+// for a suggestion in its address bar. A Mac's delete key sends backspace, which
+// is left alone while there is text to delete.
+const onRemoveKey = function (event: KeyboardEvent) {
+  if (event.repeat || (event.key === "Backspace" && query.value)) return;
+  const listEl = listRef.value?.$el as HTMLElement | undefined;
+  const removeButton = listEl?.querySelector<HTMLElement>(
+    "[data-highlighted] [data-slot=recent-search-remove]",
+  );
+  if (!removeButton) return;
+  event.preventDefault();
+  removeButton.click();
 };
 
 // Media types whose items are never collapsed by name: same-named playlists

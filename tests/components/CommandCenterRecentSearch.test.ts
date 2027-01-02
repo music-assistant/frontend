@@ -61,15 +61,23 @@ describe("CommandCenterRecentSearch", () => {
     expect(component.emitted("remove")).toHaveLength(1);
   });
 
-  it("takes a finger on the unseen button for a tap on the row", async () => {
-    const { component } = mountRow();
+  it("removes with a tap on the button, not with a short swipe from it", async () => {
+    const { component, drag } = mountRow();
+    const button = component.get('button[aria-label="recent_search_remove"]');
 
-    await component
-      .get('button[aria-label="recent_search_remove"]')
-      .trigger("click", { pointerType: "touch" });
-
-    expect(component.emitted("select")).toHaveLength(1);
+    await drag([300, 100], [200, 100]);
+    await button.trigger("touchend");
     expect(component.emitted("remove")).toBeUndefined();
+
+    await drag([300, 100], [297, 102]);
+    const lift = new TouchEvent("touchend", {
+      bubbles: true,
+      cancelable: true,
+    });
+    button.element.dispatchEvent(lift);
+    expect(component.emitted("remove")).toHaveLength(1);
+    // the click would land on the row and open the search
+    expect(lift.defaultPrevented).toBe(true);
   });
 
   it("follows a far swipe to the left and removes on letting go", async () => {
