@@ -533,25 +533,41 @@ export function buildKaraokeLines(
   const pace = paceLimit(entries);
   const result = new Map<number, KaraokeLine>();
   for (const entry of entries) {
-    const spans = paceSpans(
-      karaokeSpans(entry.start, entry.words),
-      entry.words,
-      pace,
-    );
-    const nextLineStart =
-      lines.slice(entry.index + 1).find((next) => !next.isBreak)?.time ?? null;
+    const baseSpans = karaokeSpans(entry.start, entry.words);
+    let spans = paceSpans(baseSpans, entry.words, pace);
+    // Finish by the next row, including an instrumental break row. Only
+    // reduce the delay that the pace limit added; never start earlier than
+    // the source timing, and leave overlapping lines as they are.
+    const nextRowStart = lines[entry.index + 1]?.time ?? null;
+    const lastBase = baseSpans[baseSpans.length - 1];
     const last = spans[spans.length - 1];
-    if (last && nextLineStart != null && last.end > nextLineStart) {
-      const firstStart = spans[0]?.start ?? entry.start;
-      const room = Math.max(0, nextLineStart - firstStart);
-      const span = Math.max(Number.EPSILON, last.end - firstStart);
-      const scale = room / span;
-      for (let i = 0; i < spans.length; i++) {
-        spans[i] = {
-          start: firstStart + (spans[i].start - firstStart) * scale,
-          end: firstStart + (spans[i].end - firstStart) * scale,
-        };
+    if (
+      nextRowStart != null &&
+      last &&
+      lastBase &&
+      last.end > nextRowStart &&
+      lastBase.end <= nextRowStart &&
+      Number.isFinite(pace)
+    ) {
+      let low = pace;
+      let high = Math.max(pace, 10);
+      while (
+        high < 1e9 &&
+        paceSpans(baseSpans, entry.words, high)[spans.length - 1]!.end >
+          nextRowStart
+      ) {
+        high *= 2;
       }
+      for (let step = 0; step < 30; step++) {
+        const mid = (low + high) / 2;
+        const candidate = paceSpans(baseSpans, entry.words, mid);
+        if (candidate[spans.length - 1]!.end <= nextRowStart) {
+          high = mid;
+        } else {
+          low = mid;
+        }
+      }
+      spans = paceSpans(baseSpans, entry.words, high);
     }
     result.set(entry.index, {
       words: entry.words,

@@ -307,6 +307,49 @@ describe("buildKaraokeLines", () => {
     expect(first.keys[first.keys.length - 1].time).toBeLessThanOrEqual(0.5);
   });
 
+  it("never starts an early word before its timestamp on overlapping lines", () => {
+    const lines = buildKaraokeLines([
+      {
+        time: 0,
+        text: "one two three four",
+        isBreak: false,
+        end: 4,
+        words: [
+          { text: "one ", start: 0, end: 1 },
+          { text: "two ", start: 1, end: 2 },
+          { text: "three ", start: 2, end: 3 },
+          { text: "four", start: 3, end: 4 },
+        ],
+      },
+      { time: 3, text: "overlap", isBreak: false, end: 4 },
+    ]);
+    const first = lines.get(0)!;
+    expect(first.spans[2].start).toBeCloseTo(2);
+  });
+
+  it("finishes a quick last word before a following break row", () => {
+    const slow = [2, 3, 4, 5, 6].map((time) => ({
+      time,
+      text: "slow",
+      isBreak: false,
+      end: time + 1,
+      words: [{ text: "slow", start: time, end: time + 1 }],
+    }));
+    const lines = buildKaraokeLines([
+      {
+        time: 0,
+        text: "quick",
+        isBreak: false,
+        end: 0.4,
+        words: [{ text: "quick", start: 0, end: 0.4 }],
+      },
+      { time: 0.4, text: "", isBreak: true, breakEnd: 5 },
+      ...slow,
+    ]);
+    const first = lines.get(0)!;
+    expect(first.spans[first.spans.length - 1]!.end).toBeLessThanOrEqual(0.4);
+  });
+
   it("skips breaks and lines without word timings", () => {
     const lines = buildKaraokeLines([
       { time: 0, text: "", isBreak: true },
