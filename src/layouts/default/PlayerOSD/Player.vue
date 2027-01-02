@@ -213,7 +213,7 @@ watch(
 );
 </script>
 
-<style scoped lang="scss">
+<style scoped>
 .mediadetails-streamdetails .icon {
   opacity: 100;
 }
@@ -249,12 +249,12 @@ watch(
     padding: 10px 12px 6px;
     /* beats the global .player-control-button colour, which is tuned for the
        app surface rather than an artwork tint */
-    :deep(.player-control-button) {
+    & :deep(.player-control-button) {
       color: v-bind(floatingControlColor) !important;
     }
-    :deep(.player-control-button:hover:not([data-suppress-hover="true"])),
-    :deep(.player-control-button[data-active="true"]),
-    :deep(.player-control-button[data-state="open"]) {
+    & :deep(.player-control-button:hover:not([data-suppress-hover="true"])),
+    & :deep(.player-control-button[data-active="true"]),
+    & :deep(.player-control-button[data-state="open"]) {
       color: var(--primary) !important;
     }
     .mediacontrols-bottom-right {

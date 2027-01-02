@@ -10,7 +10,7 @@ import { SCOPE_COMPOUND, rank, selectorsSetting, styleBlocks } from "./cascade";
 let styles: HTMLStyleElement;
 let barStyles: HTMLStyleElement;
 
-// The bar declares its styles in scss, which happy-dom parses as plain css: the
+// The bar nests some of its styles, which happy-dom does not support: the
 // nested blocks drop out and the resting weight, declared at the top level,
 // survives — which is what the assertion on `resting` below pins. The compiler
 // rewrites `.a :deep(.b)` as `.a[data-v-hash] .b`, so unwrapping the marker
