@@ -1,8 +1,9 @@
 import AddManualLink from "@/components/AddManualLink.vue";
-import { type Radio, MediaType } from "@/plugins/api/interfaces";
+import { MediaType } from "@/plugins/api/interfaces";
 import { i18n } from "@/plugins/i18n";
 import { flushPromises, mount } from "@vue/test-utils";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { radio } from "../fixtures/radio";
 
 const apiMock = vi.hoisted(() => ({
   getRadio: vi.fn(),
@@ -20,10 +21,7 @@ describe("AddManualLink", () => {
   });
 
   it("drops the spaces around pasted links", async () => {
-    apiMock.getRadio.mockResolvedValue({
-      name: "My Radio",
-      metadata: {},
-    } as Radio);
+    apiMock.getRadio.mockResolvedValue(radio({ name: "My Radio" }));
     apiMock.addItemToLibrary.mockResolvedValue(undefined);
     const wrapper = mount(AddManualLink, {
       props: { modelValue: true, type: MediaType.RADIO },
