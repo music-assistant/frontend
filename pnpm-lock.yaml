@@ -18,8 +18,8 @@ importers:
         specifier: 11.2.8
         version: 11.2.8(@vue/compiler-dom@3.5.48)(rollup@4.62.2)(typescript@6.0.3)(vite@8.4.0(@types/node@26.6.6)(esbuild@0.27.7)(jiti@2.7.0)(terser@5.48.0)(yaml@2.9.1))(vue-i18n@11.4.24(vue@3.5.48(typescript@6.0.3)))(vue@3.5.48(typescript@6.0.3))
       '@lucide/vue':
-        specifier: ^1.73.0
-        version: 1.73.0(vue@3.5.48(typescript@6.0.3))
+        specifier: ^1.97.0
+        version: 1.97.0(vue@3.5.48(typescript@6.0.3))
       '@mdi/font':
         specifier: 7.4.47
         version: 7.4.47
@@ -1330,8 +1330,8 @@ packages:
   '@keyv/serialize@1.1.1':
     resolution: {integrity: sha512-dXn3FZhPv0US+7dtJsIi2R+c7qWYiReoEh5zUntWCf4oSpMNib8FDhSoed6m3QyZdx5hK7iLFkYk3rNxwt8vTA==}
 
-  '@lucide/vue@1.73.0':
-    resolution: {integrity: sha512-QVVRSgu2rqRX3NAUktT9venW0Bvtr03aCZjhFRLwnV3uqLyR7KCTOx5mMlukhw0aiyjC3D6w2b+fmy4MeM5R3Q==}
+  '@lucide/vue@1.97.0':
+    resolution: {integrity: sha512-jbQz+S0Qpt31jx9e3xLc8C7hQcEgjOHZbtmDfISCJ1yE2Cab99AptjeQ7YnzNSR3f4s8q9+jmRvsryatSxNJ3w==}
     peerDependencies:
       vue: '>=3.0.1'
 
@@ -6117,7 +6117,7 @@ snapshots:
 
   '@keyv/serialize@1.1.1': {}
 
-  '@lucide/vue@1.73.0(vue@3.5.48(typescript@6.0.3))':
+  '@lucide/vue@1.97.0(vue@3.5.48(typescript@6.0.3))':
     dependencies:
       vue: 3.5.48(typescript@6.0.3)
 
