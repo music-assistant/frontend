@@ -197,6 +197,13 @@ vi.mock("@/composables/userPreferences", async () => {
         }),
       setPreference: state.setPreferenceSpy,
     }),
+    updateUserPreferences: async (
+      change: (current: Record<string, unknown>) => Record<string, unknown>,
+    ) => {
+      state.prefs = change(state.prefs);
+      prefsVersion.value += 1;
+      return true;
+    },
   };
 });
 
@@ -826,6 +833,25 @@ describe("CommandCenter", () => {
     expect(wrapper.text()).toContain("five");
     expect(wrapper.text()).not.toContain("six");
     expect(wrapper.text()).not.toContain("seven");
+
+    wrapper.unmount();
+  });
+
+  it("removes a recent search without running it or closing", async () => {
+    state.prefs["search.recent"] = ["queen", "abba"];
+    const wrapper = mountPalette();
+    useCommandCenter().open();
+    await flushPromises();
+
+    await wrapper
+      .get('button[aria-label="recent_search_remove(queen)"]')
+      .trigger("click");
+    await flushPromises();
+
+    expect(wrapper.text()).not.toContain("queen");
+    expect(wrapper.text()).toContain("abba");
+    expect(state.searchSpy).not.toHaveBeenCalled();
+    expect(wrapper.find('[data-testid="command-center"]').exists()).toBe(true);
 
     wrapper.unmount();
   });

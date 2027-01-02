@@ -146,16 +146,13 @@
         v-if="recentResults.length"
         :heading="$t('recent_searches')"
       >
-        <CommandItem
+        <CommandCenterRecentSearch
           v-for="term in recentResults"
           :key="`recent:${term}`"
-          :value="`recent:${term}`"
-          class="py-2"
+          :term="term"
           @select="applyRecent(term)"
-        >
-          <History class="size-4" />
-          <span class="truncate">{{ term }}</span>
-        </CommandItem>
+          @remove="removeRecentSearch(term)"
+        />
       </CommandGroup>
 
       <div
@@ -359,6 +356,7 @@ import AiSearchButton from "@/components/AiSearchButton.vue";
 import AiSearchLine from "@/components/AiSearchLine.vue";
 import CommandCenterChip from "@/components/CommandCenterChip.vue";
 import CommandCenterLiveSources from "@/components/CommandCenterLiveSources.vue";
+import CommandCenterRecentSearch from "@/components/CommandCenterRecentSearch.vue";
 import CommandCenterShell from "@/components/CommandCenterShell.vue";
 import MediaItemThumb from "@/components/MediaItemThumb.vue";
 import PlayerIcon from "@/components/PlayerIcon.vue";
@@ -400,6 +398,7 @@ import {
   SEARCHABLE_MEDIA_TYPES,
   useProgressiveSearch,
 } from "@/composables/useProgressiveSearch";
+import { useRecentSearches } from "@/composables/useRecentSearches";
 import { useTopHitHighlight } from "@/composables/useTopHitHighlight";
 import { useUserPreferences } from "@/composables/userPreferences";
 import {
@@ -429,7 +428,6 @@ import { store } from "@/plugins/store";
 import {
   Check,
   EllipsisVertical,
-  History,
   Play,
   Search,
   SlidersHorizontal,
@@ -445,8 +443,6 @@ const RESULTS_PER_TYPE = 5;
 const RESULTS_SINGLE_PAGE = 20;
 const FETCH_PER_TYPE = 15;
 const FETCH_SINGLE_TYPE = 50;
-const MAX_RECENT_SEARCHES = 5;
-const RECENT_SEARCHES_PREF_KEY = "search.recent";
 const SOURCES_PREF_KEY = "search.sources";
 const FILTER_MEDIA_TYPES = [
   MediaType.TRACK,
@@ -904,13 +900,14 @@ const onMediaMenu = function (event: Event, item: MediaItemTypeOrItemMapping) {
 const { onHold, onTouchStart, swallowClickAfterHold } =
   useHoldToOpenMenu(onMediaMenu);
 
-const recentSearches = getPreference<string[]>(RECENT_SEARCHES_PREF_KEY, []);
+const { recentSearches, addRecentSearch, removeRecentSearch } =
+  useRecentSearches();
 
 const recentResults = computed(() => {
   if (queryActive.value) return [];
 
   const term = query.value.trim().toLowerCase();
-  const recents = recentSearches.value.slice(0, MAX_RECENT_SEARCHES);
+  const recents = recentSearches.value;
 
   if (!term) return recents;
 
@@ -922,13 +919,7 @@ const recordRecentSearch = function () {
 
   if (term.length < MIN_QUERY_LENGTH) return;
 
-  const next = [
-    term,
-    ...recentSearches.value.filter(
-      (existing) => existing.toLowerCase() !== term.toLowerCase(),
-    ),
-  ].slice(0, MAX_RECENT_SEARCHES);
-  setPreference(RECENT_SEARCHES_PREF_KEY, next);
+  addRecentSearch(term);
 };
 
 const applyRecent = function (term: string) {
