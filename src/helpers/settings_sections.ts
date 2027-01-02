@@ -46,7 +46,7 @@ import type { Component } from "vue";
 import type { RouteLocationRaw } from "vue-router";
 
 // what an entry of the settings menu shows on its card or tile
-interface SettingsMenuEntry {
+export interface SettingsMenuEntry {
   key: string;
   label: string;
   description: string;
