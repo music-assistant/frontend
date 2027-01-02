@@ -40,7 +40,6 @@
           :session-id="session.session_id"
           class="justify-self-center"
         />
-        <RcAppVersionHint />
       </section>
     </div>
     <RcCalibration
@@ -88,7 +87,6 @@ import type { SessionRun } from "@/composables/room-correction/useRoomCorrection
 import { takesCalibration } from "@/helpers/room_correction_measuring";
 import type { AudioInput } from "@/plugins/companion";
 import RcActions from "./RcActions.vue";
-import RcAppVersionHint from "./RcAppVersionHint.vue";
 import RcCalibration from "./RcCalibration.vue";
 import RcComputerCapture from "./RcComputerCapture.vue";
 import RcPhoneHandover from "./RcPhoneHandover.vue";
