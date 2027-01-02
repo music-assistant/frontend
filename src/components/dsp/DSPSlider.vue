@@ -1,7 +1,6 @@
 <template>
   <div class="@container p-4">
-    <!-- Below @xl the slider takes its own row at full width. Classes that differ by width carry
-         a variant, because Vuetify has classes of the same name that ignore the breakpoint. -->
+    <!-- Below @xl the slider takes its own row at full width. -->
     <div class="flex flex-wrap items-center gap-x-4 gap-y-3">
       <span
         class="min-w-[100px] text-muted-foreground @max-xl:flex-1 @max-xl:wrap-break-word @xl:pl-2"
@@ -162,7 +161,7 @@ const sliderMin = computed(() => {
 });
 const sliderStep = computed(() => {
   // Log sliders need a non-zero step: reka-ui divides by it when snapping, so
-  // Math.log10(1) = 0 would give NaN (Vuetify treated it as continuous).
+  // Math.log10(1) = 0 would give NaN.
   if (config.value.is_log) {
     return 0.001;
   } else {

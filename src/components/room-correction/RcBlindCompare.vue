@@ -132,11 +132,10 @@
 
     <template v-else-if="blind?.result">
       <ul class="grid gap-2">
-        <!-- border-1 because Vuetify's border class fades the primary color -->
         <li
           v-for="(sound, index) in blind.result.sounds"
           :key="index"
-          class="flex items-center gap-3 rounded-lg border-1 p-3"
+          class="flex items-center gap-3 rounded-lg border p-3"
           :class="
             blind.result.preferred === index
               ? 'border-primary bg-primary/5 dark:bg-primary/10'

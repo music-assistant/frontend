@@ -222,7 +222,7 @@ textarea {
         998  player bar popouts
         999  scrim behind the floating mobile player bar
        1000  desktop player bar
-       2000  mobile bottom navigation, and Vuetify's default overlay z-index
+       2000  mobile bottom navigation
        2001  floating mobile player bar
        2002  app update prompt
        2100  settings loading overlays
@@ -241,16 +241,7 @@ textarea {
     1000000  tooltips inside the item context menu
 
    Values below this range mostly order elements inside a component's own
-   stacking context.
-
-   Two Vuetify behaviours to know about before placing something in this range:
-   - VOverlay writes its z-index as an inline style, so no stylesheet rule can
-     change one without !important. It defaults to 2000, which lands an
-     unconfigured overlay on top of the player bar.
-   - An overlay activated while another Vuetify overlay is open takes that one's
-     z-index + 10 and ignores its own prop, so it can end up either side of where
-     the prop asked for. v-snackbar and v-tooltip are bumped this way as well:
-     leaving the shared stack only stops them raising the next overlay. */
+   stacking context. */
 
 html {
   overflow: hidden;

@@ -21,7 +21,7 @@
     >
       <span
         aria-hidden="true"
-        class="absolute top-1 bottom-1 left-1 w-[calc(50%-0.375rem)] rounded-md border-1 shadow-sm transition-[translate,background-color,border-color,opacity] duration-[320ms] ease-[cubic-bezier(.4,0,.2,1)] motion-reduce:transition-none"
+        class="absolute top-1 bottom-1 left-1 w-[calc(50%-0.375rem)] rounded-md border shadow-sm transition-[translate,background-color,border-color,opacity] duration-[320ms] ease-[cubic-bezier(.4,0,.2,1)] motion-reduce:transition-none"
         :class="tileClass"
       ></span>
       <RadioGroupItem
