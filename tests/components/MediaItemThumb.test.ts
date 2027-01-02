@@ -21,12 +21,6 @@ vi.mock("@/plugins/api", () => {
   return { api, default: api };
 });
 
-// the icon composable reads vuetify's theme, which a bare mount has none of
-vi.mock("@/composables/useProviderIcon", async () => {
-  const { ref } = await import("vue");
-  return { useProviderIcon: () => ({ iconDataUri: ref(null) }) };
-});
-
 vi.mock("@/composables/useThemePreference", async () => {
   const { ref } = await import("vue");
   return { isDark: ref(false) };

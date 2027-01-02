@@ -606,9 +606,6 @@ onMounted(async () => {
       }
     },
   );
-  window
-    .matchMedia("(prefers-color-scheme: dark)")
-    .addEventListener("change", setTheme);
 
   // captured, as a toast keeps its clicks from reaching the window
   window.addEventListener("click", interactedHandler, { capture: true });

@@ -40,7 +40,7 @@ Path alias: `@/*` (`src/*`).
 
 ## UI
 
-- New UI uses shadcn-vue components from `src/components/ui/`. Never add new Vuetify components.
+- New UI uses shadcn-vue components from `src/components/ui/`.
 - Use Tailwind utility classes first, including arbitrary values (`text-[44px]`) and variants (`max-md:`, `[&>svg]:size-4`). Add a scoped `<style>` block only for what Tailwind cannot express, such as keyframes or `:deep()` into a child component. Avoid `style=""` except for dynamic values.
 - Every Tailwind utility is `!important` (`src/styles/style.css`), so scoped CSS cannot override one. Override a utility with another utility; `cn()` (`src/lib/utils.ts`) drops the one it replaces.
 - Use lucide icons (`@lucide/vue`) for new UI, not mdi.
