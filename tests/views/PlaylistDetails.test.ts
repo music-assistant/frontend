@@ -1,4 +1,5 @@
 import type { MusicAssistantApi } from "@/plugins/api";
+import { ApiCommandError } from "@/plugins/api/errors";
 import {
   EventType,
   type EventMessage,
@@ -21,19 +22,28 @@ import { BUILTIN_ROLE_SCOPES, scopeChecker } from "../fixtures/scopes";
 import { track } from "../fixtures/track";
 import { user } from "../fixtures/user";
 
-const { apiMock, authMock, storeMock, eventbusMock } = vi.hoisted(() => ({
-  apiMock: {
-    getPlaylist: vi.fn<MusicAssistantApi["getPlaylist"]>(),
-    getPlaylistTracks: vi.fn<MusicAssistantApi["getPlaylistTracks"]>(),
-    getSmartPlaylistRules: vi.fn<MusicAssistantApi["getSmartPlaylistRules"]>(),
-    subscribe: vi.fn(() => () => {}),
-  },
-  authMock: { hasScope: vi.fn<(scope: Scope) => boolean>() },
-  storeMock: { currentUser: undefined as User | undefined },
-  eventbusMock: { emit: vi.fn() },
-}));
+const { apiMock, authMock, storeMock, eventbusMock, toastMock } = vi.hoisted(
+  () => ({
+    apiMock: {
+      getPlaylist: vi.fn<MusicAssistantApi["getPlaylist"]>(),
+      getPlaylistTracks: vi.fn<MusicAssistantApi["getPlaylistTracks"]>(),
+      getSmartPlaylistRules:
+        vi.fn<MusicAssistantApi["getSmartPlaylistRules"]>(),
+      subscribe: vi.fn(() => () => {}),
+    },
+    authMock: { hasScope: vi.fn<(scope: Scope) => boolean>() },
+    storeMock: { currentUser: undefined as User | undefined },
+    eventbusMock: { emit: vi.fn() },
+    toastMock: { error: vi.fn() },
+  }),
+);
 
-vi.mock("@/plugins/api", () => ({ api: apiMock, default: apiMock }));
+vi.mock("@/plugins/api", () => ({
+  api: apiMock,
+  default: apiMock,
+  ApiCommandError,
+}));
+vi.mock("vue-sonner", () => ({ toast: toastMock }));
 vi.mock("@/plugins/auth", () => ({ authManager: authMock }));
 vi.mock("@/plugins/store", () => ({ store: storeMock }));
 vi.mock("@/plugins/eventbus", () => ({ eventbus: eventbusMock }));
@@ -140,6 +150,29 @@ describe("PlaylistDetails", () => {
     );
     expect(editButton.exists()).toBe(true);
     expect(editButton.attributes("type")).toBe("button");
+  });
+
+  it("allows editing a smart playlist when its rules cannot be read", async () => {
+    apiMock.getSmartPlaylistRules.mockRejectedValue(new Error("unavailable"));
+    const wrapper = await mountDetails(playlistOf("smart_playlist"));
+
+    await wrapper
+      .get('button[aria-label="smart_playlist.edit_rules"]')
+      .trigger("click");
+
+    expect(
+      wrapper.findComponent({ name: "EditSmartPlaylistDialog" }).exists(),
+    ).toBe(true);
+    expect(toastMock.error).toHaveBeenCalledWith("Error: unavailable");
+  });
+
+  it("reports nothing when all sources of a smart playlist are hidden", async () => {
+    apiMock.getSmartPlaylistRules.mockRejectedValue(
+      new ApiCommandError("No visible sources", 22),
+    );
+    await mountDetails(playlistOf("smart_playlist"));
+
+    expect(toastMock.error).not.toHaveBeenCalled();
   });
 
   it("renders the share action as a labelled button that opens the access dialog", async () => {

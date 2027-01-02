@@ -110,7 +110,7 @@
       </DialogContent>
     </Dialog>
     <EditSmartPlaylistDialog
-      v-if="smartRules && itemDetails"
+      v-if="canEditRules && itemDetails"
       v-model:open="showEditDialog"
       :db-playlist-id="props.itemId"
       :playlist="itemDetails"
@@ -152,7 +152,7 @@ import {
   canSharePlaylist,
 } from "@/helpers/playlist_access";
 import EditSmartPlaylistDialog from "@/layouts/default/EditSmartPlaylistDialog.vue";
-import { api } from "@/plugins/api";
+import { api, ApiCommandError } from "@/plugins/api";
 import { providerSupportsPlaylistMove } from "@/plugins/api/helpers";
 import {
   Scope,
@@ -165,11 +165,14 @@ import { eventbus } from "@/plugins/eventbus";
 import { $t } from "@/plugins/i18n";
 import { store } from "@/plugins/store";
 import { computed, ref, watch } from "vue";
+import { toast } from "vue-sonner";
 
 export interface Props {
   itemId: string;
   provider: string;
 }
+// InsufficientPermissions from the server
+const INSUFFICIENT_PERMISSIONS_ERROR_CODE = 22;
 const props = defineProps<Props>();
 const updateAvailable = ref(false);
 const itemDetails = ref<Playlist>();
@@ -206,9 +209,11 @@ const canShare = computed(
 // the rules are the contents of a smart playlist
 const canEditRules = computed(
   () =>
-    !!smartRules.value &&
     canEditLibrary.value &&
     itemDetails.value !== undefined &&
+    itemDetails.value.provider_mappings.some(
+      (mapping) => mapping.provider_domain === "smart_playlist",
+    ) &&
     canEditPlaylistContents(
       itemDetails.value,
       store.currentUser,
@@ -280,9 +285,16 @@ const loadItemDetails = async function () {
   let rules: SmartPlaylistRules | null = null;
   if (isSmartPlaylist) {
     try {
-      rules = await api.getSmartPlaylistRules(itemId);
-    } catch {
+      rules = await api.getSmartPlaylistRules(itemId, true);
+    } catch (error) {
       rules = null;
+      // hidden sources are expected here: the rules stay editable in the dialog
+      if (
+        !(error instanceof ApiCommandError) ||
+        error.error_code !== INSUFFICIENT_PERMISSIONS_ERROR_CODE
+      ) {
+        toast.error(String(error));
+      }
     }
   }
   // a slower response for a previous playlist must not replace the current one
