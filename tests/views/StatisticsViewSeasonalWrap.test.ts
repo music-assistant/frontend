@@ -62,6 +62,7 @@ beforeEach(() => {
     genreDistribution: [],
     decadeDistribution: [],
     audiobookPodcastListeningOverTime: [],
+    finishedAudiobooks: [],
     audiobookListeningTime: [],
     podcastListeningTime: [],
     authorListeningTime: [],

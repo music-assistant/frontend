@@ -2236,8 +2236,15 @@ export class MusicAssistantApi {
     period: StatisticsPeriod = "week",
     limit = 50,
     users?: StatisticsUsers,
+    latest_first = false,
   ): Promise<StatisticsTopItemResult[]> {
-    return this.statisticsApi.getTopItems(media_type, period, limit, users);
+    return this.statisticsApi.getTopItems(
+      media_type,
+      period,
+      limit,
+      users,
+      latest_first,
+    );
   }
 
   public async getPlaysOverTime(

@@ -5,18 +5,23 @@ import type {
 } from "@/composables/useStatistics";
 import {
   ArtistType,
+  MediaType,
   type StatisticsPeriod,
   type StatisticsTimeSeriesPoint,
 } from "@/plugins/api/interfaces";
 import { i18n } from "@/plugins/i18n";
 import { enableAutoUnmount, flushPromises, mount } from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { itemMapping } from "../../fixtures/itemMapping";
 
 const { getLibraryArtistTypes } = vi.hoisted(() => ({
   getLibraryArtistTypes: vi.fn(),
 }));
 
 vi.mock("@/plugins/api", () => ({ default: { getLibraryArtistTypes } }));
+vi.mock("@/composables/useMediaPlayState", () => ({
+  useMediaPlayState: () => ({ connected: true, playActionInProgress: false }),
+}));
 vi.mock("@/helpers/media_item_actions", () => ({
   handleMediaItemClick: vi.fn(),
 }));
@@ -53,6 +58,7 @@ async function mountSection(
       failed: new Set(failed),
       data: {
         audiobookPodcastListeningOverTime: [],
+        finishedAudiobooks: [],
         audiobookListeningTime: [],
         podcastListeningTime: [],
         authorListeningTime: [],
@@ -62,6 +68,10 @@ async function mountSection(
     },
     global: {
       stubs: {
+        EditorialMediaCard: {
+          props: ["item"],
+          template: "<span data-testid='cover'>{{ item.name }}</span>",
+        },
         // charts draw with Unovis, which needs a real layout engine; the stub
         // shows the values as the chart's accessible summary does
         StatisticsPlaysChart: {
@@ -76,6 +86,16 @@ async function mountSection(
   await flushPromises();
   return wrapper;
 }
+
+const finishedBooks = (count: number) =>
+  Array.from({ length: count }, (_, index) => ({
+    item: itemMapping({
+      item_id: `${index}`,
+      name: `Book ${index}`,
+      media_type: MediaType.AUDIOBOOK,
+    }),
+    play_count: 1,
+  }));
 
 const cardTitles = (wrapper: Awaited<ReturnType<typeof mountSection>>) =>
   wrapper.findAll("header h2").map((title) => title.text());
@@ -116,6 +136,30 @@ describe("StatisticsAudiobooksSection", () => {
 
     expect(wrapper.html()).toBe("<!--v-if-->");
   });
+
+  it.each([
+    { finished: 25, count: "25" },
+    // as many as the server lists
+    { finished: 500, count: "500+" },
+  ])(
+    "counts $finished finished books as $count but shows only the first covers",
+    async ({ finished, count }) => {
+      // finished in another app, so there is no listening time
+      const wrapper = await mountSection({
+        audiobookPodcastListeningOverTime: [
+          { timestamp: "2026-10-14", value: 0 },
+        ],
+        finishedAudiobooks: finishedBooks(finished),
+      });
+
+      expect(wrapper.get("h2").text()).toBe("Audiobooks");
+      expect(cardTitles(wrapper)).toEqual(["Finished audiobooks"]);
+      expect(wrapper.get('[data-testid="finished-count"]').text()).toBe(count);
+      const covers = wrapper.findAll('[data-testid="cover"]');
+      expect(covers).toHaveLength(20);
+      expect(covers[0].text()).toBe("Book 0");
+    },
+  );
 
   it("keeps its place while another period loads", async () => {
     const wrapper = await mountSection({
