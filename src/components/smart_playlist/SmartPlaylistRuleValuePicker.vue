@@ -78,7 +78,7 @@
           </button>
         </template>
         <div
-          v-else-if="!isSearching"
+          v-else-if="!isSearching && !folderHasMore"
           class="flex-1 flex items-center justify-center text-center py-3 px-2"
         >
           <p class="text-xs text-muted-foreground leading-relaxed">
