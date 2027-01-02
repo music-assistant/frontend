@@ -5,12 +5,16 @@ import { PlaybackState } from "@/plugins/api/interfaces";
 import { Play, Square } from "@lucide/vue";
 import { enableAutoUnmount, mount } from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { nextTick } from "vue";
+import { nextTick, reactive } from "vue";
 import { player } from "../fixtures/player";
 import { playerQueue } from "../fixtures/playerQueue";
 
 vi.mock("@/plugins/api", () => {
-  const api = { playerCommandPlayPause: vi.fn(), playerCommandStop: vi.fn() };
+  const api = {
+    queues: {},
+    playerCommandPlayPause: vi.fn(),
+    playerCommandStop: vi.fn(),
+  };
   return { api, default: api };
 });
 
@@ -21,18 +25,26 @@ vi.mock("@/plugins/i18n", () => ({ $t: (key: string) => key }));
 const playerCommandPlayPause = vi.mocked(api.playerCommandPlayPause);
 const playerCommandStop = vi.mocked(api.playerCommandStop);
 
-/** The button of a stopped player whose queue starts a track. */
-function mountButton() {
+/**
+ * The button of a stopped player whose queue starts a track.
+ *
+ * @param activeSource - The source that has the player until the track plays.
+ */
+function mountButton(activeSource = "player-1") {
+  const queue = playerQueue({
+    queue_id: "player-1",
+    items: 1,
+    extra_attributes: { play_action_in_progress: true },
+  });
+  api.queues = reactive({ "player-1": queue });
   return mount(PlayBtn, {
     props: {
       player: player({
         player_id: "player-1",
+        active_source: activeSource,
         playback_state: PlaybackState.IDLE,
       }),
-      playerQueue: playerQueue({
-        items: 1,
-        extra_attributes: { play_action_in_progress: true },
-      }),
+      playerQueue: activeSource === "player-1" ? queue : undefined,
     },
   });
 }
@@ -58,8 +70,11 @@ describe("PlayBtn", () => {
     expect(wrapper.findComponent(CometSpinner).exists()).toBe(false);
   });
 
-  it("stops a track that still loads", async () => {
-    const wrapper = mountButton();
+  it.each([
+    ["the queue", "player-1"],
+    ["an external source", "spotify"],
+  ])("stops a track that still loads behind %s", async (_name, source) => {
+    const wrapper = mountButton(source);
     vi.runAllTimers();
     await nextTick();
     const button = wrapper.get("button");
@@ -77,12 +92,8 @@ describe("PlayBtn", () => {
     vi.runAllTimers();
     await nextTick();
 
-    await wrapper.setProps({
-      playerQueue: playerQueue({
-        items: 1,
-        extra_attributes: { play_action_in_progress: false },
-      }),
-    });
+    api.queues["player-1"].extra_attributes!.play_action_in_progress = false;
+    await nextTick();
 
     expect(wrapper.findComponent(Play).exists()).toBe(true);
     await wrapper.get("button").trigger("click");

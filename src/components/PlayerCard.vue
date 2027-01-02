@@ -157,7 +157,7 @@
         <!-- a list may offer another action where play/pause sits -->
         <slot name="play-action" />
         <Button
-          v-if="canPlayPause && !$slots['play-action']"
+          v-if="showPlayPause && !$slots['play-action']"
           variant="ghost"
           size="icon-sm"
           :disabled="
@@ -166,7 +166,6 @@
           :aria-label="$t(playButtonLabel)"
           @click.stop="playPause"
         >
-          <!-- what still loads can be stopped -->
           <template v-if="loadingShown">
             <CometSpinner class="absolute size-6" />
             <Square class="size-2.5" fill="currentColor" stroke-width="0" />
@@ -198,7 +197,7 @@
           variant="ghost"
           size="icon-sm"
           :class="{
-            '-ml-1': showGroupControl || canPlayPause || $slots['play-action'],
+            '-ml-1': showGroupControl || showPlayPause || $slots['play-action'],
           }"
           :disabled="menuDisabled"
           :aria-label="$t('tooltip.more_options')"
@@ -374,6 +373,9 @@ const canPlayPause = computed(
 
 const playActionInProgress = usePlayActionInProgress(() => props.player);
 const loadingShown = useLoadingShown(playActionInProgress);
+
+// what still loads can be stopped, also while the source can't pause
+const showPlayPause = computed(() => canPlayPause.value || loadingShown.value);
 
 const playButtonLabel = computed(() => {
   if (loadingShown.value) return "stop_playback";

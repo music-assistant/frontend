@@ -9,6 +9,7 @@ import {
 import { useActiveAudioSource } from "@/composables/activeAudioSource";
 import { useActiveSource } from "@/composables/activeSource";
 import { useLoadingShown } from "@/composables/useLoadingShown";
+import { usePlayActionInProgress } from "@/composables/usePlayActionInProgress";
 
 type PlayerRef = ComputedRef<Player | undefined> | Ref<Player | undefined>;
 type PlayerQueueRef =
@@ -62,12 +63,7 @@ export function usePlayPauseCommand(
     return player.value?.playback_state == PlaybackState.PLAYING;
   });
 
-  const isLoading = computed(() => {
-    if (!player.value) return false;
-    return (
-      playerQueue.value?.extra_attributes?.play_action_in_progress === true
-    );
-  });
+  const isLoading = usePlayActionInProgress(() => player.value);
   const loadingShown = useLoadingShown(isLoading);
 
   // what still loads can be stopped as well
