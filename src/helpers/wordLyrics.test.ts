@@ -174,6 +174,67 @@ describe("buildWordLyricsLines", () => {
   });
 });
 
+describe("backing vocal and agent lanes", () => {
+  it("lifts parenthetical words into a timed lane", () => {
+    const lines = buildWordLyricsLines(
+      document([
+        {
+          text: "need (and I)",
+          start: 1,
+          end: 2,
+          words: [
+            word("need ", 1, 1.5),
+            word("(", 1.5, 1.6),
+            word("and ", 1.6, 1.8),
+            word("I)", 1.8, 2),
+          ],
+        },
+      ]),
+      true,
+    );
+
+    expect(lines.map((line) => line.text)).toEqual(["need"]);
+    expect(lines[0].words?.map((part) => part.text)).toEqual(["need "]);
+    expect(lines[0].lanes?.map((lane) => lane.text)).toEqual(["(and I)"]);
+    expect(lines[0].lanes?.[0].words.map((part) => part.text)).toEqual([
+      "(",
+      "and ",
+      "I)",
+    ]);
+  });
+
+  it("hangs a backing agent's line under its lead line as a lane", () => {
+    const doc: MediaItemLyrics = {
+      ...document([
+        {
+          text: "lead line",
+          start: 1,
+          end: 3,
+          agent_id: "lead",
+          words: [word("lead line", 1, 3)],
+        },
+        {
+          text: "backing line",
+          start: 1.5,
+          end: 2.5,
+          agent_id: "back",
+          words: [word("backing line", 1.5, 2.5)],
+        },
+      ]),
+      agents: [
+        { id: "lead", role: "main" },
+        { id: "back", role: "backing" },
+      ],
+    };
+
+    const lines = buildWordLyricsLines(doc, true);
+
+    expect(lines.map((line) => line.text)).toEqual(["lead line"]);
+    expect(lines[0].lanes?.map((lane) => lane.text)).toEqual(["backing line"]);
+    expect(lines[0].lanes?.[0].start).toBe(1.5);
+  });
+});
+
 describe("findActiveWord", () => {
   const lines = buildWordLyricsLines(
     document([
