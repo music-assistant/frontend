@@ -803,6 +803,69 @@ describe("CommandCenter", () => {
     wrapper.unmount();
   });
 
+  it("keeps the buttons of a result out of its option", async () => {
+    const original = window.matchMedia;
+    window.matchMedia = ((query: string) => ({
+      matches: query.includes("hover: none"),
+      media: query,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+      dispatchEvent: () => false,
+    })) as unknown as typeof window.matchMedia;
+    try {
+      state.resultsByType[MediaType.TRACK] = [makeTrack("t1", "Record")];
+      state.storeMock.activePlayerId = "p1";
+      state.liveSources = [
+        playerSource({ id: "phono", name: "Record player" }),
+      ];
+      const wrapper = mountPalette();
+      useCommandCenter().open({ mediaTypes: [] });
+      await flushPromises();
+      await typeQuery(wrapper, "record");
+
+      // Safari hides what is inside an option from screen readers
+      expect(wrapper.find("[role=option] button").exists()).toBe(false);
+      for (const label of [
+        "play: Record",
+        "more_options: Record",
+        "more_options: Record player",
+      ]) {
+        expect(wrapper.find(`button[aria-label="${label}"]`).exists()).toBe(
+          true,
+        );
+      }
+
+      wrapper.unmount();
+    } finally {
+      window.matchMedia = original;
+    }
+  });
+
+  it("moves the highlight along with the mouse onto a menu button", async () => {
+    state.resultsByType[MediaType.TRACK] = [
+      makeTrack("t1", "Waterloo"),
+      makeTrack("t2", "Fernando"),
+    ];
+    const wrapper = mountWithRealList();
+    useCommandCenter().open();
+    await flushPromises();
+    // vue ignores an event in the same instant its handler was attached
+    vi.advanceTimersByTime(1);
+    await wrapper.get('[data-slot="command-input"]').setValue("abba");
+    await submitSearch(wrapper);
+    const highlighted = () => wrapper.get("[data-highlighted]").text();
+    expect(highlighted()).toContain("Waterloo");
+
+    vi.advanceTimersByTime(1);
+    await wrapper
+      .get('button[aria-label="more_options: Fernando"]')
+      .trigger("pointermove");
+    await flushPromises();
+    expect(highlighted()).toContain("Fernando");
+
+    wrapper.unmount();
+  });
+
   it("closes when a menu action navigates away", async () => {
     const wrapper = mountPalette();
     useCommandCenter().open();

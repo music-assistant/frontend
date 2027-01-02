@@ -169,16 +169,15 @@
         :key="section.key"
         :heading="section.title"
       >
-        <CommandItem
+        <CommandCenterResult
           v-for="item in section.items"
           :key="item.uri"
-          v-hold="(evt: Event) => onHold(evt, item)"
           :value="item.uri"
-          class="gap-3 py-2"
+          :name="item.name"
+          :show-play="isTouch && isPlayable(item)"
           @select="onMediaSelect(item)"
-          @contextmenu.prevent="onMediaMenu($event, item)"
-          @click.capture="swallowClickAfterHold"
-          @touchstart.passive="onTouchStart"
+          @play="onPlayClick(item, $event)"
+          @menu="onMediaMenu($event, item)"
         >
           <div
             class="command-center-thumb relative size-10 shrink-0 overflow-hidden rounded-md"
@@ -209,37 +208,12 @@
               {{ itemSubtitle(item) }}
             </span>
           </div>
-          <div class="ml-auto flex shrink-0 items-center gap-2.5">
-            <ProviderIcon
-              :domain="getListItemProviderIconDomain(item)"
-              :size="18"
-            />
-            <button
-              v-if="isTouch && isPlayable(item)"
-              type="button"
-              tabindex="-1"
-              class="command-center-play-mobile"
-              :aria-label="$t('play')"
-              @click.stop="onPlayClick(item, $event)"
-            >
-              <Play
-                class="play-icon-centered size-2.5"
-                fill="currentColor"
-                :stroke-width="0"
-              />
-            </button>
-            <button
-              type="button"
-              tabindex="-1"
-              class="command-center-menu"
-              :aria-label="`${$t('more_options')}: ${item.name}`"
-              @mousedown.prevent
-              @click.stop="onMediaMenu($event, item)"
-            >
-              <EllipsisVertical :size="16" />
-            </button>
-          </div>
-        </CommandItem>
+          <ProviderIcon
+            :domain="getListItemProviderIconDomain(item)"
+            :size="18"
+            class="ml-auto shrink-0"
+          />
+        </CommandCenterResult>
 
         <button
           v-if="section.hasMore && !singleType"
@@ -363,6 +337,7 @@ import AiSearchLine from "@/components/AiSearchLine.vue";
 import CommandCenterChip from "@/components/CommandCenterChip.vue";
 import CommandCenterLiveSources from "@/components/CommandCenterLiveSources.vue";
 import CommandCenterRecentSearch from "@/components/CommandCenterRecentSearch.vue";
+import CommandCenterResult from "@/components/CommandCenterResult.vue";
 import CommandCenterShell from "@/components/CommandCenterShell.vue";
 import MediaItemThumb from "@/components/MediaItemThumb.vue";
 import PlayerIcon from "@/components/PlayerIcon.vue";
@@ -390,10 +365,7 @@ import {
   removalHotkeyLabel,
   useCommandCenter,
 } from "@/composables/useCommandCenter";
-import {
-  getEventPosition,
-  useHoldToOpenMenu,
-} from "@/composables/useHoldToOpenMenu";
+import { getEventPosition } from "@/composables/useHoldToOpenMenu";
 import {
   openLiveSourceMenu,
   startLiveSource,
@@ -432,13 +404,7 @@ import {
 } from "@/plugins/api/interfaces";
 import { $t } from "@/plugins/i18n";
 import { store } from "@/plugins/store";
-import {
-  Check,
-  EllipsisVertical,
-  Play,
-  Search,
-  SlidersHorizontal,
-} from "@lucide/vue";
+import { Check, Play, Search, SlidersHorizontal } from "@lucide/vue";
 import { useIntersectionObserver, useMediaQuery } from "@vueuse/core";
 import { ListboxFilter, RovingFocusGroup, RovingFocusItem } from "reka-ui";
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue";
@@ -918,9 +884,6 @@ const onMediaMenu = function (event: Event, item: MediaItemTypeOrItemMapping) {
   handleMenuBtnClick(item, x, y);
 };
 
-const { onHold, onTouchStart, swallowClickAfterHold } =
-  useHoldToOpenMenu(onMediaMenu);
-
 const { recentSearches, addRecentSearch, removeRecentSearch } =
   useRecentSearches();
 
@@ -1233,35 +1196,5 @@ useTopHitHighlight({
   [data-highlighted] .command-center-play {
     opacity: 1;
   }
-}
-
-/* touch devices: a small blue play disc on the right, next to the ⋮ menu */
-.command-center-play-mobile {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 18px;
-  height: 18px;
-  padding: 0;
-  border: none;
-  border-radius: 999px;
-  background: var(--primary);
-  color: #fff;
-}
-
-.command-center-menu {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 28px;
-  height: 28px;
-  border-radius: 999px;
-  color: var(--muted-foreground);
-  cursor: pointer;
-  transition: color 0.15s ease;
-}
-
-.command-center-menu:hover {
-  color: var(--foreground);
 }
 </style>
