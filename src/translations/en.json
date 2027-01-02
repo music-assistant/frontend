@@ -773,7 +773,8 @@
             "preferences": "Preferences",
             "display_settings": "Display",
             "dsp": "DSP",
-            "audiobooks": "Audiobooks"
+            "audiobooks": "Audiobooks",
+            "lyrics": "Lyrics"
         },
         "remote_access_qr_code": "QR Code",
         "remote_access_qr_code_description": "Scan with your phone camera to connect instantly.",
@@ -834,6 +835,14 @@
         "volume_haptics": {
             "label": "Volume haptic feedback",
             "description": "Vibrate while adjusting the volume slider. Touch devices with a vibration motor only."
+        },
+        "lyrics_karaoke": {
+            "label": "Karaoke fill",
+            "description": "Glide the highlight across each word while it is sung. Turn it off to keep plain highlighted lines."
+        },
+        "lyrics_blur": {
+            "label": "Blur distant lines",
+            "description": "Blur and dim the lines further from the one being sung, so the active line stands out."
         },
         "genre_management": "Genre management",
         "genre_management_description": "Manage default genres and restore genre defaults",

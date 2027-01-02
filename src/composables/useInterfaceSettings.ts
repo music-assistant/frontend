@@ -63,6 +63,8 @@ const PAGE_ENTRIES: Record<InterfaceSettingsPage, () => ConfigEntry[]> = {
 const RELOAD_EXEMPT_PREFERENCE_KEYS = new Set([
   "volume_slider_mode",
   "volume_haptics",
+  "lyrics_karaoke",
+  "lyrics_blur",
   ...CLICK_ACTION_PREFERENCES.map(({ key }) => key),
   DASHBOARD_SHOW_WAVEFORM,
   ...Object.values(DASHBOARD_SHOW_VISUALIZER),
@@ -248,6 +250,29 @@ function buildAccountEntries(): ConfigEntry[] {
       category: "volume_control",
       value:
         (store.currentUser?.preferences?.volume_haptics as boolean) ?? true,
+    },
+    {
+      key: "lyrics_karaoke",
+      type: ConfigEntryType.BOOLEAN,
+      label: "lyrics_karaoke",
+      default_value: true,
+      required: false,
+      options: [],
+      multi_value: false,
+      category: "lyrics",
+      value:
+        (store.currentUser?.preferences?.lyrics_karaoke as boolean) ?? true,
+    },
+    {
+      key: "lyrics_blur",
+      type: ConfigEntryType.BOOLEAN,
+      label: "lyrics_blur",
+      default_value: true,
+      required: false,
+      options: [],
+      multi_value: false,
+      category: "lyrics",
+      value: (store.currentUser?.preferences?.lyrics_blur as boolean) ?? true,
     },
   ];
 }
