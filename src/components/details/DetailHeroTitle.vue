@@ -12,7 +12,7 @@
       :src="logo"
       alt=""
     />
-    <span :class="{ 'sr-only': logo }">{{ item.name }}</span>
+    <span :class="{ 'sr-only': logo }">{{ getFullName(item) }}</span>
     <template v-if="!logo">
       <span v-if="version" class="text-[0.6em] tracking-normal text-white/70">
         ({{ version }})
@@ -27,6 +27,7 @@
 
 <script setup lang="ts">
 import ExplicitBadge from "@/components/details/ExplicitBadge.vue";
+import { getFullName } from "@/helpers/full_name";
 import type { MediaItemType } from "@/plugins/api/interfaces";
 import { computed } from "vue";
 

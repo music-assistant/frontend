@@ -387,6 +387,7 @@ import { useResolvingItems } from "@/composables/useResolvingItems";
 import { useStartingItems } from "@/composables/useStartingItems";
 import { isDark } from "@/composables/useThemePreference";
 import { hasDolbyAtmos } from "@/helpers/dolby_atmos";
+import { getFullName } from "@/helpers/full_name";
 import { canHoldFavorite } from "@/helpers/favorites";
 import {
   handleMediaItemClick,
@@ -465,7 +466,7 @@ export interface Props {
 // explicit play button; only hover-capable desktops use the hover-reveal play.
 const isTouch = useMediaQuery("(hover: none)");
 
-const displayName = computed(() => compProps.item.name);
+const displayName = computed(() => getFullName(compProps.item));
 const playButtonLabel = computed(() => `${$t("play")} ${displayName.value}`);
 const titleId = useId();
 const menuButtonLabel = computed(

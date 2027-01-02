@@ -1515,6 +1515,7 @@ export interface AudioSource extends MediaItem {
 }
 
 export interface Audiobook extends MediaItem {
+  subtitle?: string | null;
   publisher?: string | null;
   authors: string[] | Artist[];
   narrators: string[] | Artist[];

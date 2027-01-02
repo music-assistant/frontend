@@ -141,6 +141,7 @@ import {
   handlePlayBtnClick,
 } from "@/helpers/media_item_actions";
 import type { ContextMenuOptions } from "@/layouts/default/ItemContextMenu.vue";
+import { getFullName } from "@/helpers/full_name";
 import { getPlayedState } from "@/helpers/played_state";
 import {
   getArtistsString,
@@ -288,7 +289,7 @@ const displayName = computed(() => {
   if (it.media_type === MediaType.FOLDER) {
     return getBrowseFolderName(it as BrowseFolder);
   }
-  let name = it.name;
+  let name = getFullName(it);
   if ("version" in it && it.version) name += ` - ${it.version}`;
   return name;
 });

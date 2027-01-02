@@ -51,7 +51,7 @@
     <DetailHeroGenresDialog
       v-model:open="showAll"
       :genres="genres"
-      :item-name="item.name"
+      :item-name="getFullName(item)"
       @select="handleMediaItemClick"
       @menu="showGenreMenu"
     />
@@ -64,6 +64,7 @@ import {
   getEventPosition,
   useHoldToOpenMenu,
 } from "@/composables/useHoldToOpenMenu";
+import { getFullName } from "@/helpers/full_name";
 import { handleMediaItemClick } from "@/helpers/media_item_actions";
 import { api } from "@/plugins/api";
 import {

@@ -102,6 +102,7 @@ import FavouriteButton from "@/components/FavoriteButton.vue";
 import ExplicitIcon from "@/components/icons/ExplicitIcon.vue";
 import { hasDolbyAtmos } from "@/helpers/dolby_atmos";
 import { canHoldFavorite } from "@/helpers/favorites";
+import { getFullName } from "@/helpers/full_name";
 import { handleMenuBtnClick } from "@/helpers/media_item_actions";
 import { parseBool } from "@/helpers/parse";
 import {
@@ -156,7 +157,7 @@ const emit = defineEmits<{
 }>();
 
 const menuButtonLabel = computed(
-  () => `${$t("more_options")}: ${compProps.item.name}`,
+  () => `${$t("more_options")}: ${getFullName(compProps.item)}`,
 );
 
 const trackPosition = computed(() => {

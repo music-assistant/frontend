@@ -44,6 +44,7 @@ import {
 } from "@/components/QualityDetailsBtn.vue";
 import MediaImage from "@/components/MediaImage.vue";
 import { getBrowseFolderIcon } from "@/helpers/browse_folder_icon";
+import { getFullName } from "@/helpers/full_name";
 import { getMediaTypeIcon } from "@/helpers/media_type_icon";
 import { getImageThumbForItem } from "@/helpers/utils";
 import { useProviderIcon } from "@/composables/useProviderIcon";
@@ -79,7 +80,9 @@ const containerStyle = computed(() => ({
   transform: `scale(${props.scale})`,
   transformOrigin: "bottom left",
 }));
-const altText = computed(() => props.alt ?? props.item?.name ?? "");
+const altText = computed(
+  () => props.alt ?? (props.item ? getFullName(props.item) : ""),
+);
 const lazySrc = computed(() => (isDark.value ? imgCoverDark : imgCoverLight));
 
 function getThumbSize() {

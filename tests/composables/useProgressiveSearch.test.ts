@@ -8,6 +8,7 @@ import {
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { effectScope, nextTick, ref, type EffectScope } from "vue";
 import type { MusicAssistantApi } from "@/plugins/api";
+import { audiobook } from "../fixtures/audiobook";
 import { track } from "../fixtures/track";
 import { genre } from "../fixtures/genre";
 import { providerMapping } from "../fixtures/providerMapping";
@@ -297,6 +298,23 @@ describe("useProgressiveSearch", () => {
       "Queen",
       "Queen tribute",
     ]);
+  });
+
+  it("counts the title with its subtitle as an exact match", async () => {
+    mockSearch.mockResolvedValue(
+      results({
+        audiobooks: [
+          audiobook({ item_id: "1", name: "Saga", subtitle: "Part 1 and 2" }),
+          audiobook({ item_id: "2", name: "Saga", subtitle: "Part 1" }),
+        ],
+      }),
+    );
+    const { search, searchResult } = setup();
+
+    await search("saga | part 1");
+    await flush();
+
+    expect(searchResult.value?.audiobooks[0].item_id).toBe("2");
   });
 
   it("passes the selected media types and the single-type limit", async () => {

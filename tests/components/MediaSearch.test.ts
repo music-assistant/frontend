@@ -18,6 +18,7 @@ import { playlist } from "../fixtures/playlist";
 import { genre } from "../fixtures/genre";
 import { album } from "../fixtures/album";
 import { artist } from "../fixtures/artist";
+import { audiobook } from "../fixtures/audiobook";
 
 const { mockSearch, mockGetLibraryGenres, storeMock } = vi.hoisted(() => ({
   mockSearch: vi.fn<MusicAssistantApi["search"]>(),
@@ -534,6 +535,27 @@ describe("MediaSearch", () => {
       vi.useRealTimers();
     },
   );
+
+  it("keeps audiobooks that only differ by their subtitle", async () => {
+    mockSearch.mockResolvedValue(
+      searchResults({
+        audiobooks: [
+          audiobook({ item_id: "1", name: "Saga", subtitle: "Part 1" }),
+          audiobook({ item_id: "2", name: "Saga", subtitle: "Part 2" }),
+        ],
+      }),
+    );
+    const wrapper = mountSearch({ allowedMediaTypes: [MediaType.AUDIOBOOK] });
+
+    await submitQuery(wrapper, "saga");
+
+    const names = resultRows().map(
+      (row) => row.querySelector("strong")?.textContent,
+    );
+    expect(names).toEqual(["Saga | Part 1", "Saga | Part 2"]);
+
+    vi.useRealTimers();
+  });
 
   it("collapses duplicates of a track that lists no artists", async () => {
     mockSearch.mockResolvedValue(

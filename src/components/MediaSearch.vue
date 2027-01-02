@@ -78,7 +78,7 @@
         >
           <MediaItemThumb :item="item" :size="44" />
           <span class="media-search-result-text">
-            <strong class="truncate">{{ item.name }}</strong>
+            <strong class="truncate">{{ getFullName(item) }}</strong>
             <small class="truncate">{{ itemSubtitle(item) }}</small>
           </span>
           <span class="flex shrink-0 items-center justify-center">
@@ -129,6 +129,7 @@ import {
   SEARCHABLE_MEDIA_TYPES,
   useProgressiveSearch,
 } from "@/composables/useProgressiveSearch";
+import { getFullName } from "@/helpers/full_name";
 import { isImeComposition } from "@/helpers/keyboard";
 import { getArtistsString } from "@/helpers/utils";
 import { getListItemProviderIconDomain } from "@/plugins/api/helpers";
@@ -283,7 +284,7 @@ const dedupeKey = (item: MediaItemTypeOrItemMapping): string | null => {
   if (!item.name || NAME_DEDUPE_EXEMPT_TYPES.has(item.media_type)) return null;
   const artist =
     "artists" in item ? item.artists[0]?.name.toLowerCase() || "" : "";
-  return `${item.media_type}:${item.name.toLowerCase()}:${artist}`;
+  return `${item.media_type}:${getFullName(item).toLowerCase()}:${artist}`;
 };
 
 // merged results as one flat list: the selected (or allowed) media types in

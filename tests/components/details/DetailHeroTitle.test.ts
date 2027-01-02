@@ -2,6 +2,7 @@ import DetailHeroTitle from "@/components/details/DetailHeroTitle.vue";
 import { mount } from "@vue/test-utils";
 import { describe, expect, it } from "vitest";
 import { artist } from "../../fixtures/artist";
+import { audiobook } from "../../fixtures/audiobook";
 import { track } from "../../fixtures/track";
 
 describe("DetailHeroTitle", () => {
@@ -11,6 +12,13 @@ describe("DetailHeroTitle", () => {
     });
     expect(wrapper.get("h1").text()).toContain("Airbag");
     expect(wrapper.get("h1").text()).toContain("(Remastered)");
+  });
+
+  it("adds the subtitle of an audiobook after its title", () => {
+    const wrapper = mount(DetailHeroTitle, {
+      props: { item: audiobook({ name: "Saga", subtitle: "Part 1" }) },
+    });
+    expect(wrapper.get("h1").text()).toBe("Saga | Part 1");
   });
 
   // global.css turns selection off on every element, so the h1 alone is not enough

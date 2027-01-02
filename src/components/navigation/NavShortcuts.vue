@@ -38,6 +38,7 @@ import {
   type ShortcutItem,
 } from "@/composables/useShortcuts";
 import { useSidebarScrollbarGutter } from "@/composables/useSidebarScrollbarGutter";
+import { getFullName } from "@/helpers/full_name";
 import { getImageThumbForItem } from "@/helpers/utils";
 import { showContextMenuForMediaItem } from "@/layouts/default/ItemContextMenu.vue";
 import { MediaType } from "@/plugins/api/interfaces";
@@ -103,7 +104,7 @@ const getFallbackIcon = (item: ShortcutItem): LucideIcon =>
 const getDisplayName = (item: ShortcutItem): string =>
   item.media_type === MediaType.GENRE && item.name
     ? item.name.charAt(0).toUpperCase() + item.name.slice(1)
-    : item.name;
+    : getFullName(item);
 
 const thumbMap = computed(() =>
   Object.fromEntries(

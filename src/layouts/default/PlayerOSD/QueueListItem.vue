@@ -139,6 +139,7 @@ import TooltipIcon from "@/components/TooltipIcon.vue";
 import { Button } from "@/components/ui/button";
 import { useHoldToOpenMenu } from "@/composables/useHoldToOpenMenu";
 import { useActiveTrackWaveform } from "@/composables/useActiveTrackWaveform";
+import { getFullName } from "@/helpers/full_name";
 import { MarqueeTextSync } from "@/helpers/marquee_text_sync";
 import { formatDuration } from "@/helpers/utils";
 import { QueueItem } from "@/plugins/api/interfaces";
@@ -202,7 +203,11 @@ const showEqualizer = computed(
   () => props.state === "playing" && props.isPlaying,
 );
 
-const title = computed(() => props.item.media_item?.name || props.item.name);
+const title = computed(
+  () =>
+    (props.item.media_item && getFullName(props.item.media_item)) ||
+    props.item.name,
+);
 
 const version = computed(() => props.item.media_item?.version);
 

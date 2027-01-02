@@ -1,3 +1,4 @@
+import { getFullName } from "@/helpers/full_name";
 import { api } from "@/plugins/api";
 import { providerServiceName } from "@/plugins/api/helpers";
 import {
@@ -374,15 +375,16 @@ const isEmptyResult = (result: SearchResults): boolean =>
 
 // Keeps the relative order but floats items whose name matches the query
 // exactly, so a late provider with the exact hit still lands on top.
-const floatExactMatches = function <T extends { name?: string }>(
-  items: T[],
-  query: string,
-): T[] {
+const floatExactMatches = function <
+  T extends { name: string; subtitle?: string | null },
+>(items: T[], query: string): T[] {
   if (items.length < 2 || !query) return items;
   const exact: T[] = [];
   const rest: T[] = [];
   for (const item of items) {
-    (item.name?.toLowerCase() === query ? exact : rest).push(item);
+    const names = [item.name, getFullName(item)];
+    const isExact = names.some((name) => name?.toLowerCase() === query);
+    (isExact ? exact : rest).push(item);
   }
   return exact.length ? exact.concat(rest) : items;
 };

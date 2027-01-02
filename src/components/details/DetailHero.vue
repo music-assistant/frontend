@@ -132,7 +132,7 @@
       v-if="isPhone"
       :show="!toolbarInView"
       :show-title="!titleInView"
-      :title="item?.name"
+      :title="item && getFullName(item)"
       :menu-items="menuItems"
       @back="backButtonClick"
     >
@@ -153,6 +153,7 @@ import { useUserPreferences } from "@/composables/userPreferences";
 import { useEscapeBack } from "@/composables/useEscapeBack";
 import { useDetailHeroScroll } from "@/composables/useDetailHeroScroll";
 import type { ContextMenuItem } from "@/helpers/context_menu_item";
+import { getFullName } from "@/helpers/full_name";
 import { backFromMediaDetails } from "@/helpers/navigation";
 import {
   getContextMenuItems,

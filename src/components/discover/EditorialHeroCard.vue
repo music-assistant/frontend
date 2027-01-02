@@ -26,7 +26,7 @@
       </div>
       <div class="ed-hero__body">
         <div class="ed-hero__kind">{{ kind }}</div>
-        <div class="ed-hero__title">{{ item.name }}</div>
+        <div class="ed-hero__title">{{ getFullName(item) }}</div>
         <div v-if="subtitle" class="ed-hero__subtitle">{{ subtitle }}</div>
       </div>
     </div>
@@ -59,6 +59,7 @@ import {
   handleMenuBtnClick,
   handlePlayBtnClick,
 } from "@/helpers/media_item_actions";
+import { getFullName } from "@/helpers/full_name";
 import { getArtistsString } from "@/helpers/utils";
 import {
   type Album,

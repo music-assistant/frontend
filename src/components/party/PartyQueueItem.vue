@@ -69,6 +69,7 @@ import NowPlayingBadge from "@/components/NowPlayingBadge.vue";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import Spinner from "@/components/ui/spinner/Spinner.vue";
+import { getFullName } from "@/helpers/full_name";
 import { getMediaItemImageUrl } from "@/helpers/utils";
 import type { QueueItem } from "@/plugins/api/interfaces";
 import { $t } from "@/plugins/i18n";
@@ -118,7 +119,10 @@ const imageUrl = computed(() => {
 });
 
 const title = computed(() => {
-  return props.item.media_item?.name || props.item.name;
+  return (
+    (props.item.media_item && getFullName(props.item.media_item)) ||
+    props.item.name
+  );
 });
 
 const version = computed(() => props.item.media_item?.version);

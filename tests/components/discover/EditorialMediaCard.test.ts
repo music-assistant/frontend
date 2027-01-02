@@ -22,6 +22,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { nextTick } from "vue";
 import { album } from "../../fixtures/album";
 import { artist } from "../../fixtures/artist";
+import { audiobook } from "../../fixtures/audiobook";
 import { audioSource } from "../../fixtures/audioSource";
 import { player } from "../../fixtures/player";
 import { podcast } from "../../fixtures/podcast";
@@ -286,6 +287,12 @@ describe("EditorialMediaCard", () => {
     await wrapper.setProps({ isPlaying: true });
 
     expect(wrapper.find(".ed-card__played").exists()).toBe(false);
+  });
+
+  it("shows the subtitle of an audiobook behind its title", () => {
+    const wrapper = mountCard(audiobook({ name: "Saga", subtitle: "Part 1" }));
+
+    expect(wrapper.text()).toContain("Saga | Part 1");
   });
 
   it("names the podcast an episode belongs to", () => {

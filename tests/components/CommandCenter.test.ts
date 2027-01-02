@@ -14,6 +14,7 @@ import {
 import { flushPromises, mount } from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { MaybeRefOrGetter, Ref } from "vue";
+import { audiobook } from "../fixtures/audiobook";
 import { playerSource } from "../fixtures/playerSource";
 
 const state = vi.hoisted(() => ({
@@ -1276,6 +1277,26 @@ describe("CommandCenter", () => {
       .findAll('[data-testid="palette-item"]')
       .filter((item) => item.text().includes("Bohemian Rhapsody"));
     expect(items).toHaveLength(1);
+
+    wrapper.unmount();
+  });
+
+  it("keeps audiobooks that only differ by their subtitle", async () => {
+    state.resultsByType[MediaType.AUDIOBOOK] = [
+      audiobook({ item_id: "1", name: "Saga", subtitle: "Part 1" }),
+      audiobook({ item_id: "2", name: "Saga", subtitle: "Part 2" }),
+    ];
+    const wrapper = mountPalette();
+    useCommandCenter().open({ mediaTypes: [MediaType.AUDIOBOOK] });
+    await flushPromises();
+
+    await typeQuery(wrapper, "saga");
+    const texts = wrapper
+      .findAll('[data-testid="palette-item"]')
+      .map((item) => item.text());
+    expect(texts.filter((text) => text.includes("Saga | Part"))).toHaveLength(
+      2,
+    );
 
     wrapper.unmount();
   });

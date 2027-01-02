@@ -181,6 +181,7 @@ import { useGuestArtistTracks } from "@/composables/guest/useGuestArtistTracks";
 import { useGuestQueue } from "@/composables/guest/useGuestQueue";
 import { usePartyConfig } from "@/composables/usePartyConfig";
 import { useRateLimiting } from "@/composables/useRateLimiting";
+import { getFullName } from "@/helpers/full_name";
 import { queuedGuestTrackUris } from "@/helpers/queue_position";
 import api from "@/plugins/api";
 import {
@@ -424,7 +425,7 @@ const boostQueueItem = async (item: QueueItem) => {
       consumeBoostToken();
     }
 
-    const name = item.media_item?.name || item.name;
+    const name = (item.media_item && getFullName(item.media_item)) || item.name;
     toast.success($t("providers.party.guest_page.item_boosted", [name]));
   } catch (error) {
     console.error("Failed to boost queue item:", error);

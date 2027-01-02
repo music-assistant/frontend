@@ -201,7 +201,7 @@
           </div>
           <div class="flex min-w-0 flex-col">
             <span class="truncate">
-              {{ item.name }}
+              {{ getFullName(item) }}
               <span v-if="item.version" class="text-muted-foreground"
                 >({{ item.version }})</span
               >
@@ -233,7 +233,7 @@
               type="button"
               tabindex="-1"
               class="command-center-menu"
-              :aria-label="`${$t('more_options')}: ${item.name}`"
+              :aria-label="`${$t('more_options')}: ${getFullName(item)}`"
               @mousedown.prevent
               @click.stop="onMediaMenu($event, item)"
             >
@@ -407,6 +407,7 @@ import {
   detailRoute,
   isAuthorOrNarrator,
 } from "@/helpers/author_narrator";
+import { getFullName } from "@/helpers/full_name";
 import { isImeComposition } from "@/helpers/keyboard";
 import { matchLiveSources } from "@/helpers/live_sources";
 import {
@@ -752,7 +753,7 @@ const dedupeKey = (item: MediaItemTypeOrItemMapping): string | null => {
   const artist =
     "artists" in item ? item.artists[0]?.name.toLowerCase() || "" : "";
   const version = (item.version ?? "").toLowerCase();
-  return `${item.media_type}:${item.name.toLowerCase()}:${version}:${artist}`;
+  return `${item.media_type}:${getFullName(item).toLowerCase()}:${version}:${artist}`;
 };
 
 // authors and narrators are artists, listed under their own heading

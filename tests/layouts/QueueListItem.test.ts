@@ -2,6 +2,7 @@ import QueueListItem from "@/layouts/default/PlayerOSD/QueueListItem.vue";
 import TouchEvents from "@/plugins/touchEvents";
 import { $t } from "@/plugins/i18n";
 import type { QueueItem } from "@/plugins/api/interfaces";
+import { audiobook } from "../fixtures/audiobook";
 import { queueItem } from "../fixtures/queueItem";
 import { track } from "../fixtures/track";
 import { mount } from "@vue/test-utils";
@@ -140,6 +141,16 @@ describe("QueueListItem title", () => {
     );
 
     expect(wrapper.find(".qitem__title").text()).toBe("Some song (Live)");
+  });
+
+  it("shows the subtitle of an audiobook behind its title", () => {
+    const wrapper = mountItem(
+      queueItem({
+        media_item: audiobook({ name: "Saga", subtitle: "Part 1" }),
+      }),
+    );
+
+    expect(wrapper.find(".qitem__title").text()).toBe("Saga | Part 1");
   });
 
   it("shows only the name when the track has no version", () => {

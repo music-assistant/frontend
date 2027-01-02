@@ -7,7 +7,7 @@
           v-if="rowId === 'about' && description"
           :title="$t('description')"
           :text="description"
-          :dialog-title="itemDetails.name"
+          :dialog-title="getFullName(itemDetails)"
           markdown
           :lines="4"
           @edit-rows="rowsEditorOpen = true"
@@ -47,6 +47,7 @@ import Chapters from "@/components/Chapters.vue";
 
 import { useAudiobookDetails } from "@/composables/useAudiobookDetails";
 import { useHistoryScrollRestore } from "@/composables/useHistoryScrollRestore";
+import { getFullName } from "@/helpers/full_name";
 import { computed, watch, ref } from "vue";
 
 export interface Props {

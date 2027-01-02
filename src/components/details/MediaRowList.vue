@@ -46,7 +46,7 @@
           </span>
           <span class="media-rows__text">
             <span class="media-rows__name">
-              {{ item.name }}
+              {{ getFullName(item) }}
               <span v-if="item.version" class="media-rows__version"
                 >({{ item.version }})</span
               >
@@ -99,7 +99,7 @@
           <button
             type="button"
             class="media-rows__button"
-            :aria-label="`${$t('more_options')}: ${item.name}`"
+            :aria-label="`${$t('more_options')}: ${getFullName(item)}`"
             @click.stop="(e: MouseEvent) => onItemMenu(e, item)"
           >
             <EllipsisVertical :size="16" />
@@ -141,6 +141,7 @@ import {
   handleMenuBtnClick,
   handlePlayBtnClick,
 } from "@/helpers/media_item_actions";
+import { getFullName } from "@/helpers/full_name";
 import { parseBool } from "@/helpers/parse";
 import { formatDuration, getArtistsString } from "@/helpers/utils";
 import { api } from "@/plugins/api";
@@ -229,7 +230,7 @@ const { isStarting } = useStartingItems();
 // an item that is not available has nothing to play, whatever its flag says
 const canPlay = (item: RowItem) => item.is_playable && itemIsAvailable(item);
 
-const playLabel = (item: RowItem) => `${$t("play")} ${item.name}`;
+const playLabel = (item: RowItem) => `${$t("play")} ${getFullName(item)}`;
 
 const onPlayClick = function (event: MouseEvent, item: RowItem) {
   handlePlayBtnClick(item, event.clientX, event.clientY, props.parentItem);

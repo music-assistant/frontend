@@ -81,6 +81,7 @@ import {
   resolveActiveElapsedTime,
   resolveActiveTiming,
 } from "@/helpers/activeElapsedTime";
+import { getFullName } from "@/helpers/full_name";
 import { cn } from "@/lib/utils";
 import type { QueueItem } from "@/plugins/api/interfaces";
 import { $t } from "@/plugins/i18n";
@@ -216,7 +217,7 @@ const trackName = computed(() => {
   if (streamTitle) return streamTitle;
   // Use media_item.name for proper track title (not "Artist - Title" format)
   if (props.queueItem.media_item && "name" in props.queueItem.media_item) {
-    return props.queueItem.media_item.name;
+    return getFullName(props.queueItem.media_item);
   }
   // Fallback to queue item name
   return props.queueItem.name;
