@@ -2,6 +2,7 @@ import type { MusicAssistantApi } from "@/plugins/api";
 import {
   EventType,
   MediaType,
+  TaskStatus,
   type Audiobook,
   type EventMessage,
   type PlaylogUpdate,
@@ -117,6 +118,34 @@ describe("useAudiobookDetails", () => {
     expect(itemDetails.value).toMatchObject({
       fully_played: true,
       resume_position_ms: 900000,
+    });
+  });
+
+  it("shows imported details on the open page and preserves live listening progress", async () => {
+    const { itemDetails } = setup();
+    await flushPromises();
+    const pending = deferred();
+    getAudiobook.mockReturnValueOnce(pending.promise);
+    for (const status of [TaskStatus.RUNNING, TaskStatus.SUCCESS]) {
+      listeners.get(EventType.TASKS_UPDATED)!({
+        data: [
+          {
+            id: "audible-sync",
+            metadata: {
+              task_domain: "music_sync",
+              media_type: MediaType.AUDIOBOOK,
+            },
+            status,
+          },
+        ],
+      } as EventMessage);
+    }
+    playlog();
+    pending.resolve(audiobook({ metadata: { description: "Imported" } }));
+    await flushPromises();
+    expect(itemDetails.value).toMatchObject({
+      resume_position_ms: 900000,
+      metadata: { description: "Imported" },
     });
   });
 
