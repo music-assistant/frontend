@@ -93,6 +93,7 @@
 <script setup lang="ts">
 import { Badge } from "@/components/ui/badge";
 import { folderName } from "@/composables/smart-playlist/useSmartPlaylistRulesForm";
+import { parseLibraryPlaylistId } from "@/helpers/library_playlist_uri";
 import type { SmartPlaylistRules } from "@/plugins/api/interfaces";
 import { $t } from "@/plugins/i18n";
 import { Ban, Library, Sparkles } from "@lucide/vue";
@@ -133,6 +134,16 @@ function namesFor(
   return ids.map((id) => names?.[id] ?? String(id));
 }
 
+function namesForUris(
+  uris: string[] | undefined,
+  names: Record<string, string> | undefined,
+): string[] {
+  if (!uris?.length) return [];
+  return uris.map(
+    (uri) => names?.[uri] ?? String(parseLibraryPlaylistId(uri) ?? uri),
+  );
+}
+
 const hasAnyInclude = computed(() => {
   const r = props.rules;
   return (
@@ -141,6 +152,7 @@ const hasAnyInclude = computed(() => {
     !!r.album_ids?.length ||
     !!r.folder_paths?.length ||
     !!r.album_types?.length ||
+    !!r.included_playlist_uris?.length ||
     !!r.favorites_only ||
     r.explicit !== undefined
   );
@@ -223,6 +235,33 @@ const ruleRows = computed<RuleViewRow[]>(() => {
       label: $t("smart_playlist.field_folder_is"),
       exclude: false,
       tags: r.folder_paths.map(folderName),
+    });
+  }
+
+  const playlistNames = namesForUris(
+    r.included_playlist_uris,
+    r.included_playlist_names,
+  );
+  if (playlistNames.length) {
+    rows.push({
+      key: "playlist-is",
+      icon: fieldIcon("playlist"),
+      label: $t("smart_playlist.field_playlist_is"),
+      exclude: false,
+      tags: playlistNames,
+    });
+  }
+  const exPlaylistNames = namesForUris(
+    r.excluded_playlist_uris,
+    r.excluded_playlist_names,
+  );
+  if (exPlaylistNames.length) {
+    rows.push({
+      key: "playlist-not",
+      icon: Ban,
+      label: $t("smart_playlist.field_playlist_is_not"),
+      exclude: true,
+      tags: exPlaylistNames,
     });
   }
 

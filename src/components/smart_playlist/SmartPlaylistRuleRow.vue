@@ -326,6 +326,7 @@ const fieldOptions = computed(() => {
     { value: "album_type", label: $t("album_type_label") },
     { value: "artist", label: $t("artist") },
     { value: "album", label: $t("album") },
+    { value: "playlist", label: $t("playlist") },
     { value: "folder", label: $t("smart_playlist.field_folder") },
     { value: "favorite", label: $t("smart_playlist.field_favorite") },
     { value: "explicit", label: $t("smart_playlist.field_explicit") },
@@ -341,7 +342,8 @@ const fieldOptions = computed(() => {
 
 const pickerSource = computed(
   () =>
-    props.rule.field as "genre" | "artist" | "album" | "album_type" | "folder",
+    props.rule.field as
+      "genre" | "artist" | "album" | "album_type" | "folder" | "playlist",
 );
 
 const pickerAddLabel = computed(() => {
@@ -356,6 +358,8 @@ const pickerAddLabel = computed(() => {
       return $t("album");
     case "folder":
       return $t("smart_playlist.field_folder");
+    case "playlist":
+      return $t("playlist");
     default:
       return $t("add");
   }

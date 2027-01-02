@@ -1,3 +1,7 @@
+import {
+  libraryPlaylistUri,
+  parseLibraryPlaylistId,
+} from "@/helpers/library_playlist_uri";
 import api from "@/plugins/api";
 import type { SmartPlaylistRules } from "@/plugins/api/interfaces";
 import { MediaType } from "@/plugins/api/interfaces";
@@ -18,6 +22,7 @@ export type RuleField =
   | "album"
   | "folder"
   | "album_type"
+  | "playlist"
   | "favorite"
   | "explicit"
   | "year"
@@ -87,6 +92,8 @@ export interface SmartPlaylistRulesFormInit {
   initialAlbumItems?: RuleValue[];
   initialExcludedArtistItems?: RuleValue[];
   initialExcludedAlbumItems?: RuleValue[];
+  initialPlaylistItems?: RuleValue[];
+  initialExcludedPlaylistItems?: RuleValue[];
 }
 
 export type TrackCountUpdateHandler = (
@@ -96,6 +103,8 @@ export type TrackCountUpdateHandler = (
 ) => void;
 
 const DEFAULT_LIMIT = 100;
+// included and excluded together, as the server's MAX_PLAYLIST_REFS counts them
+const PLAYLIST_REFS_MAX = 10;
 
 let uidCounter = 0;
 function nextUid(): string {
@@ -249,6 +258,38 @@ export function useSmartPlaylistRulesForm(
       }));
       fresh.push(row);
     }
+
+    const playlistRow = (
+      operator: RuleOperator,
+      uris: string[] | undefined,
+      names: Record<string, string> | undefined,
+      items: RuleValue[] | undefined,
+    ) => {
+      if (!uris?.length) return;
+      const row = newRule("playlist", operator);
+      row.values = (items ?? []).slice();
+      if (!row.values.length) {
+        row.values = uris.flatMap((uri) => {
+          const id = parseLibraryPlaylistId(uri);
+          return id === undefined
+            ? []
+            : [{ id, name: names?.[uri] ?? String(id) }];
+        });
+      }
+      if (row.values.length) fresh.push(row);
+    };
+    playlistRow(
+      "is",
+      initial.included_playlist_uris,
+      initial.included_playlist_names,
+      props.initialPlaylistItems,
+    );
+    playlistRow(
+      "is_not",
+      initial.excluded_playlist_uris,
+      initial.excluded_playlist_names,
+      props.initialExcludedPlaylistItems,
+    );
 
     if (!isSeed) {
       if (initial.artist_ids?.length) {
@@ -494,6 +535,8 @@ export function useSmartPlaylistRulesForm(
     const folderInclude = isSeed ? [] : pickRuleValues("folder", "is");
     const albumTypeInclude = pickRuleValues("album_type", "is");
     const albumTypeExclude = pickRuleValues("album_type", "is_not");
+    const playlistInclude = pickRuleValues("playlist", "is");
+    const playlistExclude = pickRuleValues("playlist", "is_not");
     const yr = yearRule();
     const fav = favoriteRule();
     const explRule = explicitRule();
@@ -543,6 +586,18 @@ export function useSmartPlaylistRulesForm(
       excluded_album_types: albumTypeExclude
         .map((v) => ALBUM_TYPE_ID_TO_VALUE[v.id as number])
         .filter((x): x is string => !!x),
+      included_playlist_uris: playlistInclude.map((v) =>
+        libraryPlaylistUri(v.id),
+      ),
+      excluded_playlist_uris: playlistExclude.map((v) =>
+        libraryPlaylistUri(v.id),
+      ),
+      included_playlist_names: Object.fromEntries(
+        playlistInclude.map((v) => [libraryPlaylistUri(v.id), v.name]),
+      ),
+      excluded_playlist_names: Object.fromEntries(
+        playlistExclude.map((v) => [libraryPlaylistUri(v.id), v.name]),
+      ),
       explicit,
       min_duration: durationRule()?.minDuration ?? undefined,
       max_duration: durationRule()?.maxDuration ?? undefined,
@@ -591,6 +646,7 @@ export function useSmartPlaylistRulesForm(
         [
           "genre",
           "album_type",
+          "playlist",
           "favorite",
           "explicit",
           "year",
@@ -605,6 +661,7 @@ export function useSmartPlaylistRulesForm(
         "album_type",
         "artist",
         "album",
+        "playlist",
         "folder",
         "favorite",
         "explicit",
@@ -677,6 +734,18 @@ export function useSmartPlaylistRulesForm(
         invalid.add(r.uid);
         errors.push("Year 'from' must be ≤ 'to'.");
       }
+    }
+
+    const playlistRefs =
+      pickRuleValues("playlist", "is").length +
+      pickRuleValues("playlist", "is_not").length;
+    if (playlistRefs > PLAYLIST_REFS_MAX) {
+      for (const r of rules.value) {
+        if (r.field === "playlist") invalid.add(r.uid);
+      }
+      errors.push(
+        $t("smart_playlist.too_many_playlists", { max: PLAYLIST_REFS_MAX }),
+      );
     }
 
     invalidRuleUids.value = invalid;

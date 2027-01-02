@@ -37,6 +37,8 @@
             :initial-album-items="loadedAlbumItems"
             :initial-excluded-artist-items="loadedExcludedArtistItems"
             :initial-excluded-album-items="loadedExcludedAlbumItems"
+            :initial-playlist-items="loadedPlaylistItems"
+            :initial-excluded-playlist-items="loadedExcludedPlaylistItems"
             lock-type
             @track-count-update="onTrackCountUpdate"
           />
@@ -84,6 +86,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { parseLibraryPlaylistId } from "@/helpers/library_playlist_uri";
 import { canManagePlaylist } from "@/helpers/playlist_access";
 import api from "@/plugins/api";
 import {
@@ -133,6 +136,8 @@ const loadedArtistItems = ref<{ id: number; name: string }[]>([]);
 const loadedAlbumItems = ref<{ id: number; name: string }[]>([]);
 const loadedExcludedArtistItems = ref<{ id: number; name: string }[]>([]);
 const loadedExcludedAlbumItems = ref<{ id: number; name: string }[]>([]);
+const loadedPlaylistItems = ref<{ id: number; name: string }[]>([]);
+const loadedExcludedPlaylistItems = ref<{ id: number; name: string }[]>([]);
 
 function resetDialogState() {
   loading.value = false;
@@ -146,6 +151,29 @@ function resetDialogState() {
   loadedAlbumItems.value = [];
   loadedExcludedArtistItems.value = [];
   loadedExcludedAlbumItems.value = [];
+  loadedPlaylistItems.value = [];
+  loadedExcludedPlaylistItems.value = [];
+}
+
+async function loadPlaylistItems(
+  uris: string[] | undefined,
+  names: Record<string, string> | undefined,
+): Promise<{ id: number; name: string }[]> {
+  const items = await Promise.all(
+    (uris ?? []).map(async (uri) => {
+      const id = parseLibraryPlaylistId(uri);
+      if (id === undefined) return [];
+      const nameFromRules = names?.[uri];
+      if (nameFromRules) return [{ id, name: nameFromRules }];
+      try {
+        const playlist = await api.getPlaylist(String(id), "library");
+        return [{ id, name: playlist.name }];
+      } catch {
+        return [{ id, name: String(id) }];
+      }
+    }),
+  );
+  return items.flat();
 }
 
 watch(showDialog, async (open) => {
@@ -157,6 +185,8 @@ watch(showDialog, async (open) => {
     loadedAlbumItems.value = [];
     loadedExcludedArtistItems.value = [];
     loadedExcludedAlbumItems.value = [];
+    loadedPlaylistItems.value = [];
+    loadedExcludedPlaylistItems.value = [];
 
     try {
       const fetchedRules = await api.getSmartPlaylistRules(props.dbPlaylistId);
@@ -214,6 +244,18 @@ watch(showDialog, async (open) => {
             } catch {
               loadedExcludedAlbumItems.value.push({ id, name: String(id) });
             }
+          }),
+          loadPlaylistItems(
+            fetchedRules.included_playlist_uris,
+            fetchedRules.included_playlist_names,
+          ).then((items) => {
+            loadedPlaylistItems.value = items;
+          }),
+          loadPlaylistItems(
+            fetchedRules.excluded_playlist_uris,
+            fetchedRules.excluded_playlist_names,
+          ).then((items) => {
+            loadedExcludedPlaylistItems.value = items;
           }),
         ]);
         loadedRules.value = fetchedRules;
