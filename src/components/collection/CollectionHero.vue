@@ -11,19 +11,24 @@
     </template>
 
     <template v-if="item && parentFolders.length" #title>
-      <nav
-        :aria-label="$t('breadcrumb')"
-        class="flex min-w-0 flex-wrap items-center gap-1 text-sm text-white/85 [text-shadow:0_1px_6px_rgba(0,0,0,0.5)]"
-      >
-        <template v-for="folder in parentFolders" :key="folder.itemId">
-          <RouterLink
-            :to="detailRoute({ ...item, item_id: folder.itemId })"
-            class="min-w-0 truncate text-inherit hover:underline"
+      <nav :aria-label="$t('breadcrumb')" class="min-w-0">
+        <ol
+          class="m-0 flex list-none flex-wrap items-center gap-1 p-0 text-sm text-white/85 [text-shadow:0_1px_6px_rgba(0,0,0,0.5)]"
+        >
+          <li
+            v-for="folder in parentFolders"
+            :key="folder.itemId"
+            class="flex min-w-0 items-center gap-1"
           >
-            {{ folder.title }}
-          </RouterLink>
-          <ChevronRight :size="14" class="flex-none" aria-hidden="true" />
-        </template>
+            <RouterLink
+              :to="detailRoute({ ...item, item_id: folder.itemId })"
+              class="min-w-0 truncate text-inherit hover:underline"
+            >
+              {{ folder.title }}
+            </RouterLink>
+            <ChevronRight :size="14" class="flex-none" aria-hidden="true" />
+          </li>
+        </ol>
       </nav>
       <DetailHeroTitle :item="item" />
     </template>
